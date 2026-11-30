@@ -201,9 +201,9 @@ Twelve milestones (M0–M11): about 18 h in week 1, 18 h in week 2, 10 h in the 
 ### Week 2 — Generation and evaluation
 
 #### M5 — Reranking (≈3 h) 🧠
-- [ ] **Learn:** bi-encoder (embed separately) vs cross-encoder (read question + section together); why rerankers are slower but more accurate
-- [ ] **🧠 Brainstorm — reranker:** which model (a multilingual BGE reranker vs none), how many candidates to rerank (20? 50?), latency budget per query
-- [ ] `rerank.py`; evaluate best retriever + reranker on dev; measure latency per query
+- [x] **Learn:** bi-encoder (embed separately) vs cross-encoder (read question + section together); why rerankers are slower but more accurate
+- [x] **🧠 Brainstorm — reranker:** which model (a multilingual BGE reranker vs none), how many candidates to rerank (20? 50?), latency budget per query
+- [x] `rerank.py`; evaluate best retriever + reranker on dev; measure latency per query
 
 **Done when:** the dev table has a reranker row with latency, and the retrieval pipeline for the rest of the project is chosen and recorded in §12.
 
@@ -380,6 +380,7 @@ gcp-*.json
 | 2026-11-26 | M4 | Retrievers: BM25 (rank-bm25, k1=1.5, b=0.75, pythainlp words), dense BGE-M3 on `section` and `split512`, hybrid RRF (k=60); hit@1/5/10, MRR@5/10 with 95% bootstrap intervals and paired comparisons; nothing tuned on dev | A minimal; B (+ split512 + statistics); C (+ weighted sum tuned by CV); D (+ tuned BM25) | User chose B; add C only if RRF loses clearly to both of its parts |
 | 2026-11-26 | M4 | Weighted sum (C) not added | — | Rule not triggered: RRF lost to dense (−3.2 pts hit@5, 95% CI −6.0 to −0.4) but beat BM25 (+12.2) |
 | 2026-11-30 | M5 | Reranker: `BAAI/bge-reranker-v2-m3` (rev `953dc6f`, Apache-2.0, 2.27 GB) on dense `section` top N = 20 and 50, max 1,024 tokens; budget ≤ 1 s/question on the Mac. Rules fixed before results: adopt only if the paired 95% CI of the hit@5 gain over dense is above 0; N=50 only if its gain over N=20 also excludes 0 | A none; B N=20 only; C N=20 and 50; D LLM (Typhoon) as reranker | User chose C: shows the accuracy–latency trade-off for ~15 min more compute; pre-registered rules avoid picking a winner on dev noise |
+| 2026-11-30 | M5 | **Retrieval pipeline for the rest of the project: dense BGE-M3 (`section`) top 100 → rerank top 20 with bge-reranker-v2-m3.** Dev: hit@5 0.806 → 0.844 (+3.8, 95% CI +1.6 to +6.2), hit@1 0.596 → 0.690; N=50 vs 20 +0.6 (CI −0.6 to +2.0) → N=20. Latency budget raised from 1 s to ~3 s on the Mac (measured 2.8 s mean, 6.0 s p90) | Raise budget to ~3 s; keep 1 s → dense only; rerank top 10 (~1.5 s, chosen after results) | Both pre-registered rules passed; the LLM answer takes seconds anyway; the cloud setup (CPU only, ~5 GB of models) is left to M9, which may serve dense only and say so |
 | 2026-11-30 | — | Cap 2 h/day; ship moved to Sun 13 Dec; nothing cut; CP2 moved to Sat 5 Dec | Apply the pre-agreed CP2 cuts and keep 4 Dec | User's choice: keep full scope, extend the date |
 | 2026-11-30 | — | `docs/learning-notes.md` kept local (gitignored); earlier versions stay in git history | Keep it public | User's choice |
 
@@ -401,3 +402,4 @@ Claude Code adds 2–4 lines at the end of every session: date, milestone, what 
 | 2026-11-26 | M4 | `retrieve.py`, `eval_retrieval.py`, `make eval-retrieval` (≈30 s once the index exists); 4 MLflow runs; tables in `reports/`. **Dev (500):** hit@5 / MRR@10: BM25 0.652 / 0.534, dense 0.806 / 0.684, dense split512 0.804 / 0.682, hybrid RRF 0.774 / 0.668. Dense beats BM25 in every subgroup (by 10–19 pts hit@5), including the 112 test-like questions (0.830 vs 0.732). Splitting long sections changes nothing (−0.2 pts, CI includes 0). |
 | 2026-11-26 | M4 | Error analysis (10 dense misses): 3 confirmed label errors (answers quote today's content under old CCC section numbers, likely pre-1992 numbering), 1 doubtful, 2 cross-references, 3 similar/unnamed law, 1 vague → dev scores slightly pessimistic; labels not edited. Glossary +5 terms. **CP1 met a day early.** Pipeline candidate for M5: dense `section`. Next: M5 (reranker, 🧠). |
 | 2026-11-30 | — | Re-planned for max 2 h/day: work 30 Nov–12 Dec, buffer and ship Sun 13 Dec, full scope (no cuts); CP2 moved to Sat 5 Dec. Learning notes now gitignored. Still needed by M7: Anthropic key for the judge. Next: M5 (reranker, 🧠). |
+| 2026-11-30 | M5 | `rerank.py`, `eval_rerank.py`, `make eval-rerank` (≈70 min first run on MPS; scores cached in `data/cache/`); 3 MLflow runs (`m5-rerank-dev`). **Dev:** hit@5 / MRR@10: dense 0.806 / 0.684, rerank top 20 0.844 / 0.759, top 50 0.850 / 0.761; larger gain on the 112 test-like questions (+4.5 hit@5). Pipeline chosen: dense → rerank top 20 (§12); latency 2.8 s/question on the Mac. Judge key ready. 34 tests pass. Next: M6 (answers with citations, 🧠). |
