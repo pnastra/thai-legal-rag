@@ -62,7 +62,7 @@ Embeddings and vector search, BM25 and Thai tokenisation, rerankers, prompting f
 | Mac RAM (decides which local LLM size fits) | ✅ M1 Pro, 16 GB → 7–9B at 4-bit |
 | **Ollama** for local LLMs | ✅ 0.40.5 via `/opt/homebrew` (native arm64), runs as a brew service; Typhoon2-8B 100 % GPU |
 | Hosted LLM API key for the deployed demo (Gemini, free tier) | ✅ in `.env`; key is on the **free tier** (user confirmed 24 Nov) |
-| Hosted LLM API key for the judge (Anthropic, Claude Haiku 5.5, budget $3–5) | ⬜ M0 (needed by M7) |
+| Hosted LLM API key for the judge (Anthropic, Claude Haiku 5.5, budget $3–5) | ✅ in `.env` (30 Nov); prepaid credit + $5 monthly limit; test call OK |
 | Google Cloud project with **$1 budget alert** | ✅ from fruit project (reuse) |
 | Kaggle/Colab GPU | Only if embedding the corpus on CPU/MPS is too slow (M3) |
 
