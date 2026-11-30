@@ -35,3 +35,6 @@ gcp-*.json
 
 # Per-question outputs (contain dataset text)
 reports/dev_ranks.csv
+
+# Personal learning notes (kept local)
+docs/learning-notes.md
