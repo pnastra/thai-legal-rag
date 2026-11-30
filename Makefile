@@ -1,4 +1,4 @@
-.PHONY: data splits index eval-retrieval lint test check
+.PHONY: data splits index eval-retrieval eval-rerank lint test check
 
 data:
 	uv run python -m thairag.data
@@ -14,6 +14,9 @@ data/index/section/embeddings.npy:
 
 eval-retrieval: data/index/section/embeddings.npy
 	uv run python -m thairag.eval_retrieval
+
+eval-rerank: data/index/section/embeddings.npy
+	uv run python -m thairag.eval_rerank
 
 lint:
 	uv run ruff check .

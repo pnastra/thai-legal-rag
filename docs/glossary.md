@@ -32,3 +32,7 @@ GenAI terms, added the first time they appear in the project.
 | **Hybrid search / RRF** | Combine several rankings. Reciprocal rank fusion adds 1/(60 + rank) from each list, so only ranks matter, not score scales. | M4 |
 | **hit@k / MRR@k** | hit@k: share of questions with the correct section in the top k. MRR@k: mean of 1/rank (0 if below k), so higher placement counts more. | M4 |
 | **Bootstrap interval / paired comparison** | Resample questions with replacement to get a 95% interval; for two retrievers, resample the per-question differences, which gives a much tighter interval. | M4 |
+| **Bi-encoder** | Encodes question and section separately into vectors, compared afterwards; section vectors are precomputed, so search is fast (our BGE-M3 dense retriever). | M5 |
+| **Cross-encoder** | Reads question and section together and outputs one relevance score; more accurate, but needs one model pass per pair, so it can't search the whole corpus. | M5 |
+| **Reranker / two-stage retrieval** | A fast retriever shortlists the top N; a slower cross-encoder reorders only those N. It can't recover a section missing from the shortlist. | M5 |
+| **Winner's curse / pre-registered rule** | Picking the best of several setups on the same data partly picks luck, so its score is biased upward; fixing the decision rule before seeing results limits this. | M5 |

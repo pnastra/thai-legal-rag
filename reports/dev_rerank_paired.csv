@@ -1,0 +1,7 @@
+a,b,metric,diff,lo,hi
+rerank_n20,dense_section,hit@5,0.0380,0.0160,0.0620
+rerank_n20,dense_section,mrr@10,0.0744,0.0485,0.0996
+rerank_n50,dense_section,hit@5,0.0440,0.0200,0.0680
+rerank_n50,dense_section,mrr@10,0.0768,0.0515,0.1030
+rerank_n50,rerank_n20,hit@5,0.0060,-0.0060,0.0200
+rerank_n50,rerank_n20,mrr@10,0.0025,-0.0046,0.0111

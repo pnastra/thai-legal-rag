@@ -1,0 +1,13 @@
+,,n,hit@1,hit@5,hit@10,mrr@5,mrr@10
+dense_section,group_law=Civil and Commercial Code,217.0000,0.5530,0.7788,0.8203,0.6476,0.6538
+dense_section,group_law=other laws,283.0000,0.6290,0.8269,0.8657,0.7022,0.7076
+dense_section,group_rows=other,388.0000,0.5799,0.7990,0.8402,0.6671,0.6731
+dense_section,group_rows=test-like,112.0000,0.6518,0.8304,0.8661,0.7180,0.7228
+rerank_n20,group_law=Civil and Commercial Code,217.0000,0.6498,0.8157,0.8433,0.7161,0.7201
+rerank_n20,group_law=other laws,283.0000,0.7208,0.8657,0.9011,0.7835,0.7881
+rerank_n20,group_rows=other,388.0000,0.6727,0.8351,0.8634,0.7398,0.7437
+rerank_n20,group_rows=test-like,112.0000,0.7500,0.8750,0.9196,0.8043,0.8103
+rerank_n50,group_law=Civil and Commercial Code,217.0000,0.6452,0.8111,0.8479,0.7115,0.7163
+rerank_n50,group_law=other laws,283.0000,0.7208,0.8799,0.9152,0.7908,0.7954
+rerank_n50,group_rows=other,388.0000,0.6701,0.8428,0.8763,0.7419,0.7461
+rerank_n50,group_rows=test-like,112.0000,0.7500,0.8750,0.9196,0.8065,0.8128
