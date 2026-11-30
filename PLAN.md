@@ -8,21 +8,24 @@ A 2.5-week portfolio project for a **GenAI beginner**: build a **retrieval-augme
 
 **I am new to GenAI.** This plan goes slower at the start, builds concepts by hand before using frameworks, and explains every new idea before using it (see "Learning mode").
 
-**Timebox (revised 23 Nov 2026):** M0 done; ~39 h left at **max 4 h/day** → work 24 Nov–3 Dec (start slipped one day), buffer Fri 4 Dec, **ship Fri 4 Dec 2026**. No new scope after M8. (Original: 46 h, 17 Oct–5 Nov.)
+**Timebox (revised 30 Nov 2026):** M0–M4 done; ~25.5 h left at **max 2 h/day** → work 30 Nov–12 Dec, buffer Sun 13 Dec, **ship Sun 13 Dec 2026**. Full scope, nothing cut. No new scope after M8. (Earlier: 4 h/day, ship 4 Dec; original: 46 h, 17 Oct–5 Nov.)
 
 | Day | Milestone | Checkpoint |
 |---|---|---|
-| Tue 24 Nov | M1; start M2 | |
-| Wed 25 | M2; start M3 | |
-| Thu 26 | M3 | |
-| Fri 27 | M4 | **CP1:** dev retrieval table done, else M5 → one config |
-| Sat 28 | M5 | |
-| Sun 29 | M6 | |
-| Mon 30 | M7 | **CP2:** test table done, else M10 → CI only, hand-check → 20, Cloud Run → v2 if needed |
-| Tue 1 Dec | M8 | |
-| Wed 2 | M9; start M10 | |
-| Thu 3 | M10, M11 | |
-| Fri 4 | Buffer → ship | Never cut: the M7 test run |
+| Mon 30 Nov | M5 | |
+| Tue 1 Dec | M5; start M6 | |
+| Wed 2 | M6 | |
+| Thu 3 | M6; start M7 | |
+| Fri 4 | M7 | |
+| Sat 5 | M7 | **CP2:** test table done, else re-plan with me (fallbacks in §11) |
+| Sun 6 | M8 | |
+| Mon 7 | M8; start M9 | |
+| Tue 8 | M9 | |
+| Wed 9 | M9; start M10 | |
+| Thu 10 | M10; start M11 | |
+| Fri 11 | M11 | |
+| Sat 12 | M11 | |
+| Sun 13 | Buffer → ship | Never cut: the M7 test run |
 
 ---
 
@@ -123,7 +126,7 @@ thai-legal-rag/
 │   └── deploy.yml          # build → Artifact Registry → Cloud Run on push to main (reuse fruit project setup)
 ├── docs/
 │   ├── glossary.md         # GenAI terms, added as we go
-│   └── learning-notes.md   # my notes / answers to the end-of-milestone questions
+│   └── learning-notes.md   # my notes / answers to the end-of-milestone questions (gitignored, kept locally)
 ├── data/raw/               # gitignored
 ├── data/splits/            # committed: dev/test question IDs
 ├── notebooks/
@@ -279,7 +282,7 @@ Twelve milestones (M0–M11): about 18 h in week 1, 18 h in week 2, 10 h in the 
 - [ ] A live Cloud Run URL that answers Thai legal questions with citations
 - [ ] Retrieval ablation (BM25 / dense / hybrid / reranker) on dev, final comparison on test run **once**
 - [ ] LLM-as-judge validated against my 30 hand-scored answers, agreement reported
-- [ ] Every 🧠 decision recorded in §12; glossary and learning notes in `docs/`
+- [ ] Every 🧠 decision recorded in §12; glossary in `docs/`; learning notes kept locally (`docs/learning-notes.md`, gitignored)
 - [ ] No API keys, datasets, indexes or model weights in the git history
 - [ ] The legal-information disclaimer appears in the README and in API responses
 
@@ -376,6 +379,8 @@ gcp-*.json
 | 2026-11-25 | M3 | Vector store: NumPy files, brute-force search | Chroma, Qdrant | ~5,200 vectors (21 MB) is one small matrix product |
 | 2026-11-26 | M4 | Retrievers: BM25 (rank-bm25, k1=1.5, b=0.75, pythainlp words), dense BGE-M3 on `section` and `split512`, hybrid RRF (k=60); hit@1/5/10, MRR@5/10 with 95% bootstrap intervals and paired comparisons; nothing tuned on dev | A minimal; B (+ split512 + statistics); C (+ weighted sum tuned by CV); D (+ tuned BM25) | User chose B; add C only if RRF loses clearly to both of its parts |
 | 2026-11-26 | M4 | Weighted sum (C) not added | — | Rule not triggered: RRF lost to dense (−3.2 pts hit@5, 95% CI −6.0 to −0.4) but beat BM25 (+12.2) |
+| 2026-11-30 | — | Cap 2 h/day; ship moved to Sun 13 Dec; nothing cut; CP2 moved to Sat 5 Dec | Apply the pre-agreed CP2 cuts and keep 4 Dec | User's choice: keep full scope, extend the date |
+| 2026-11-30 | — | `docs/learning-notes.md` kept local (gitignored); earlier versions stay in git history | Keep it public | User's choice |
 
 ---
 
@@ -394,3 +399,4 @@ Claude Code adds 2–4 lines at the end of every session: date, milestone, what 
 | 2026-11-25 | M3 | `chunk.py`, `tokenize_th.py`, `index.py`, `make index`. **Index:** `section` 5,127 chunks (27 MB on disk, 21.0 MB vectors), `split512` 5,203 chunks (28 MB); 56 sections → 132 parts. **Time:** 210 s to embed 5,259 distinct texts on MPS; two builds bit-identical. `make data` no longer needs GitHub's API once downloaded (it returned 504). 22 tests pass. Check questions answered; M3 closed. Next: M4 (retrievers + dev evaluation, 🧠; CP1 Fri 27). |
 | 2026-11-26 | M4 | `retrieve.py`, `eval_retrieval.py`, `make eval-retrieval` (≈30 s once the index exists); 4 MLflow runs; tables in `reports/`. **Dev (500):** hit@5 / MRR@10: BM25 0.652 / 0.534, dense 0.806 / 0.684, dense split512 0.804 / 0.682, hybrid RRF 0.774 / 0.668. Dense beats BM25 in every subgroup (by 10–19 pts hit@5), including the 112 test-like questions (0.830 vs 0.732). Splitting long sections changes nothing (−0.2 pts, CI includes 0). |
 | 2026-11-26 | M4 | Error analysis (10 dense misses): 3 confirmed label errors (answers quote today's content under old CCC section numbers, likely pre-1992 numbering), 1 doubtful, 2 cross-references, 3 similar/unnamed law, 1 vague → dev scores slightly pessimistic; labels not edited. Glossary +5 terms. **CP1 met a day early.** Pipeline candidate for M5: dense `section`. Next: M5 (reranker, 🧠). |
+| 2026-11-30 | — | Re-planned for max 2 h/day: work 30 Nov–12 Dec, buffer and ship Sun 13 Dec, full scope (no cuts); CP2 moved to Sat 5 Dec. Learning notes now gitignored. Still needed by M7: Anthropic key for the judge. Next: M5 (reranker, 🧠). |
