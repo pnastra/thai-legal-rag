@@ -40,3 +40,5 @@ data/cache/
 
 # Personal learning notes (kept local)
 docs/learning-notes.md
+reports/m6_prompts_*.csv
+!reports/m6_prompts_*_summary.csv

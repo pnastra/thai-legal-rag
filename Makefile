@@ -1,4 +1,4 @@
-.PHONY: data splits index eval-retrieval eval-rerank lint test check
+.PHONY: data splits index eval-retrieval eval-rerank ask lint test check
 
 data:
 	uv run python -m thairag.data
@@ -17,6 +17,11 @@ eval-retrieval: data/index/section/embeddings.npy
 
 eval-rerank: data/index/section/embeddings.npy
 	uv run python -m thairag.eval_rerank
+
+LLM ?= typhoon
+PROMPT ?= v2
+ask: data/index/section/embeddings.npy
+	uv run python -m thairag.generate "$(Q)" --llm $(LLM) --prompt $(PROMPT)
 
 lint:
 	uv run ruff check .
