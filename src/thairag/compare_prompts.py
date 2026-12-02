@@ -1,7 +1,7 @@
 """Run prompt versions v1/v2/v3 on the first 20 questions of the dev LLM subset and summarise the checks.
 
 Retrieval comes from the M5 rerank cache (same ranking as the live pipeline), so only the LLM runs here.
-Usage: uv run python -m thairag.compare_prompts --llm typhoon
+Usage: uv run python -m thairag.compare_prompts --llm typhoon --prompts v4 v5 v6
 """
 
 import argparse
@@ -27,7 +27,7 @@ def questions() -> pd.DataFrame:
     return sub.head(N_QUESTIONS).reset_index(drop=True)
 
 
-def run(llm_name: str) -> None:
+def run(llm_name: str, versions: list[str]) -> None:
     import mlflow
 
     from thairag.index import load_index
@@ -38,7 +38,7 @@ def run(llm_name: str) -> None:
     qs = questions()
     llm = get_llm(llm_name)
     rows = []
-    for version in TEMPLATES:
+    for version in versions:
         for q in qs.itertuples():
             c = cache[q.question_id]
             top = reorder(c["ids"], np.array(c["scores"]), RERANK_N)[:K]
@@ -57,8 +57,9 @@ def run(llm_name: str) -> None:
             print(f"{version} {q.question_id} {'✓' if cited_correct else '✗'} {rec['problems'][:60]}", flush=True)
 
     df = pd.DataFrame(rows)
+    tag = "-".join(versions)
     REPORTS.mkdir(exist_ok=True)
-    df.to_csv(REPORTS / f"m6_prompts_{llm_name}.csv", index=False)  # gitignored: question and answer text
+    df.to_csv(REPORTS / f"m6_prompts_{llm_name}_{tag}.csv", index=False)  # gitignored: question and answer text
     summary = df.groupby("prompt").agg(
         n=("question_id", "size"),
         clean=("problems", lambda p: (p == "").mean()),
@@ -68,7 +69,7 @@ def run(llm_name: str) -> None:
         answer_chars=("answer", lambda a: a.str.len().median()),
         seconds=("seconds", "median"),
     )
-    summary.to_csv(REPORTS / f"m6_prompts_{llm_name}_summary.csv", float_format="%.3f")
+    summary.to_csv(REPORTS / f"m6_prompts_{llm_name}_{tag}_summary.csv", float_format="%.3f")
     mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
     mlflow.set_experiment("m6-prompts-dev")
     for version, s in summary.iterrows():
@@ -81,4 +82,6 @@ def run(llm_name: str) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--llm", default="typhoon", choices=["typhoon", "gemini"])
-    run(ap.parse_args().llm)
+    ap.add_argument("--prompts", nargs="+", default=["v4", "v5", "v6"], choices=sorted(TEMPLATES))
+    a = ap.parse_args()
+    run(a.llm, a.prompts)

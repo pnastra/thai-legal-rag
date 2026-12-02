@@ -36,3 +36,8 @@ GenAI terms, added the first time they appear in the project.
 | **Cross-encoder** | Reads question and section together and outputs one relevance score; more accurate, but needs one model pass per pair, so it can't search the whole corpus. | M5 |
 | **Reranker / two-stage retrieval** | A fast retriever shortlists the top N; a slower cross-encoder reorders only those N. It can't recover a section missing from the shortlist. | M5 |
 | **Winner's curse / pre-registered rule** | Picking the best of several setups on the same data partly picks luck, so its score is biased upward; fixing the decision rule before seeing results limits this. | M5 |
+| **Prompt template** | Fixed instructions with blanks (question, sections) filled per call; versioned (v1, v2, v3) so each answer is traceable to its exact wording. | M6 |
+| **Grounding** | Telling the LLM to answer only from the provided sections, not from memory: an open-book exam with only the given pages. | M6 |
+| **Numbered citation** | Sections appear as [1]..[k] in the prompt; the model cites numbers and code maps them to section IDs, so any citation outside 1..k is caught exactly. | M6 |
+| **Abstaining ("not found")** | Answering with a fixed sentence when no provided section answers the question; like a classifier's reject option. | M6 |
+| **Structured output (JSON mode)** | Asking the provider to force valid JSON (`format="json"` in Ollama, `response_mime_type` in Gemini) so replies can be parsed reliably. | M6 |

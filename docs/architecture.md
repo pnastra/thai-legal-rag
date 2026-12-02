@@ -15,6 +15,9 @@ flowchart TD
         EMB --> IDX[("data/index/section<br/>5,127 × 1,024 vectors")]
     end
 
+    USER["Live use: a person types a question<br/>make ask Q=... ✅ · POST /ask ⬜ M8"] --> Q
+    SPLITS -->|"evaluation: dev/test question text"| Q
+
     subgraph RETR["Per question: retrieval"]
         Q["Question (Thai)"] --> CLEAN["clean()<br/>tokenize_th.py ✅"]
         CLEAN --> QEMB["BGE-M3: question → 1,024 numbers"]
@@ -36,11 +39,17 @@ flowchart TD
     PARSE --> API["api/main.py + tracing.py ⬜ M8<br/>FastAPI /ask"]
     API --> DEPLOY["Docker → Cloud Run ⬜ M9<br/>GitHub Actions ⬜ M10"]
 
-    subgraph BASE["Dev baselines (M4 ✅)"]
+    subgraph BASE["Baselines (M4 ✅): kept for comparison, not in the live pipeline"]
         BM25["BM25: pythainlp words + rank-bm25"]
         HYB["Hybrid RRF: BM25 + dense"]
     end
+    BM25 -.->|"M7 test row (b): BM25 RAG"| E2E
+    BASE -.->|"dev retrieval table"| README["README ⬜ M11"]
 ```
+
+**Where questions come from:** in live use a person types them (`make ask` now, the API from M8); in evaluation they are the fixed dev/test questions, whose text `data.py` loads from WangchanX for the IDs in `data/splits/`.
+
+**Baselines:** BM25 and hybrid were measured in M4 and lost to dense, so they are not in the live pipeline. They are kept (code, MLflow runs, `reports/`) because the comparison is the point: BM25 RAG is row (b) of the M7 test table, and the dev retrieval table goes in the README.
 
 ### Stack
 

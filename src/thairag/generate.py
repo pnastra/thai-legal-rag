@@ -5,16 +5,14 @@ Usage: uv run python -m thairag.generate "คำถาม" [--llm typhoon|gemini
 
 import argparse
 import json
-import re
 from dataclasses import dataclass, field
 
 from thairag.llm import LLM, get_llm
-from thairag.prompts import NOT_FOUND, render
+from thairag.prompts import NOT_FOUND, TEMPLATES, render
 
 K = 3  # sections given to the LLM (decided in M6, §12)
 RERANK_N = 20  # candidates the cross-encoder reorders (decided in M5, §12)
-DEFAULT_PROMPT = "v2"
-MARKER = re.compile(r"\[(\d+)\]")
+DEFAULT_PROMPT = "v5"  # provisional until the M6 comparison picks one
 
 
 @dataclass
@@ -53,13 +51,13 @@ def parse(raw: str, retrieved_ids: list[str]) -> dict:
             valid.append(n)
         else:
             problems.append(f"citation {n!r} is not one of 1..{len(retrieved_ids)}")
-    inline = {int(m) for m in MARKER.findall(answer)}
-    if found and inline != set(valid):
-        problems.append(f"inline markers {sorted(inline)} differ from citations {sorted(set(valid))}")
     if found and not valid:
         problems.append("found=true but no valid citation")
     if not found and answer != NOT_FOUND:
         problems.append("found=false but answer is not the not-found sentence")
+    if not found and numbers:
+        problems.append("found=false but citations given")
+        valid = []  # a not-found answer cites nothing
     if found and answer == NOT_FOUND:
         problems.append("found=true with the not-found sentence")
     cited = [retrieved_ids[n - 1] for n in dict.fromkeys(valid)]  # keep order, drop repeats
@@ -107,7 +105,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("question")
     ap.add_argument("--llm", default="typhoon", choices=["typhoon", "gemini"])
-    ap.add_argument("--prompt", default=DEFAULT_PROMPT, choices=["v1", "v2", "v3"])
+    ap.add_argument("--prompt", default=DEFAULT_PROMPT, choices=sorted(TEMPLATES))
     a = ap.parse_args()
     retriever = Retriever()
     ans = answer_question(a.question, retriever.search(a.question), get_llm(a.llm), a.prompt)

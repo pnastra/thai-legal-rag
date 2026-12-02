@@ -1,0 +1,4 @@
+prompt,cited_correct,clean,found,cites_section_number,answer_chars,seconds
+v1,0.600,0.700,0.800,0.100,63.000,5.852
+v2,0.450,0.800,0.900,0.200,69.000,6.319
+v3,0.450,0.750,0.850,0.250,38.500,8.128
