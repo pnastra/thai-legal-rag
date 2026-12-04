@@ -38,7 +38,8 @@ def test_judge_retries_then_scores_without_a_real_api(monkeypatch):
         if len(calls) == 1:
             return httpx.Response(529, json={"error": "overloaded"})
         text = '{"coverage": 100, "contradiction": 0, "reason": "ok"}'
-        return httpx.Response(200, json={"content": [{"text": text}], "usage": {"input_tokens": 10, "output_tokens": 5}})
+        content = [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": text}]  # thinking comes first
+        return httpx.Response(200, json={"content": content, "usage": {"input_tokens": 10, "output_tokens": 5}})
 
     j = Judge(client=httpx.Client(transport=httpx.MockTransport(handler)))
     monkeypatch.setattr("thairag.eval_e2e.time.sleep", lambda s: None)  # no real waiting; restored after the test

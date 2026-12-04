@@ -26,6 +26,7 @@ from thairag.eval_retrieval import REPORTS, bootstrap
 from thairag.generate import DEFAULT_PROMPT, K, answer_question
 
 JUDGE_MODEL = "claude-haiku-5-5"
+JUDGE_MAX_TOKENS = 2000  # room for the model's hidden thinking before the JSON (300 was cut off)
 CACHE = Path("data/cache/e2e")
 SEED = 42
 GEMINI_N = 60  # Gemini free tier allows 20 requests/day (§12): (d) runs on a fixed 60-question test subset
@@ -72,7 +73,7 @@ class Judge:
         self.key = os.environ.get("ANTHROPIC_API_KEY", "")
 
     def score(self, question: str, reference: str, answer: str) -> dict:
-        body = {"model": JUDGE_MODEL, "max_tokens": 300, "messages": [
+        body = {"model": JUDGE_MODEL, "max_tokens": JUDGE_MAX_TOKENS, "messages": [
             {"role": "user", "content": JUDGE_PROMPT.format(question=question, reference=reference, answer=answer)}]}
         headers = {"x-api-key": self.key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
         for attempt in range(self.retries):
@@ -82,8 +83,12 @@ class Judge:
                 continue
             r.raise_for_status()
             out = r.json()
-            return parse_judge(out["content"][0]["text"]) | {
-                "judge_in": out["usage"]["input_tokens"], "judge_out": out["usage"]["output_tokens"]}
+            # the model may "think" first: its reply can start with a thinking block, so find the text block
+            text = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+            scores = parse_judge(text)
+            if out.get("stop_reason") == "max_tokens" and scores["coverage"] is None:
+                scores["judge_problem"] = "reply cut off at max_tokens"
+            return scores | {"judge_in": out["usage"]["input_tokens"], "judge_out": out["usage"]["output_tokens"]}
         raise RuntimeError("judge retries exhausted")
 
 
