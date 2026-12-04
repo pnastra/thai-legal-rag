@@ -42,6 +42,8 @@ def parse(raw: str, retrieved_ids: list[str]) -> dict:
 
     answer = str(data.get("answer", "")).strip()
     found = data.get("found") is True
+    if not retrieved_ids:  # no-retrieval baseline: nothing to cite, so no citation checks
+        return {"answer": answer, "found": found, "cited_ids": [], "quote": "", "problems": []}
     numbers = data.get("citations") or []
     if not isinstance(numbers, list):
         numbers, problems = [], problems + ["citations is not a list"]

@@ -1,4 +1,4 @@
-.PHONY: data splits index eval-retrieval eval-rerank ask lint test check
+.PHONY: data splits index eval-retrieval eval-rerank ask eval-e2e-dev lint test check
 
 data:
 	uv run python -m thairag.data
@@ -22,6 +22,9 @@ LLM ?= typhoon
 PROMPT ?= v6
 ask: data/index/section/embeddings.npy
 	uv run python -m thairag.generate "$(Q)" --llm $(LLM) --prompt $(PROMPT)
+
+eval-e2e-dev: data/index/section/embeddings.npy
+	uv run python -m thairag.eval_e2e run --split dev --setups none best --llm typhoon
 
 lint:
 	uv run ruff check .

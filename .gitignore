@@ -42,3 +42,5 @@ data/cache/
 docs/learning-notes.md
 reports/m6_prompts_*.csv
 !reports/m6_prompts_*_summary.csv
+reports/m7_*_answers.csv
+reports/m7_handcheck_dev.csv

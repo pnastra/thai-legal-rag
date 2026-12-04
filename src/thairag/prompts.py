@@ -88,7 +88,14 @@ _V6 = (
 คำถาม: <QUESTION>"""
 )
 
-TEMPLATES = {"v1": _V1, "v2": _V2, "v3": _V3, "v4": _V4, "v5": _V5, "v6": _V6}
+# No-retrieval baseline (M7 setup a): the model answers from memory and names the law itself (not checkable).
+_NR1 = """ตอบคำถามกฎหมายไทยต่อไปนี้จากความรู้ของคุณ ตอบเป็นภาษาไทย กระชับ 2–3 ประโยค และระบุชื่อกฎหมายและมาตราที่เกี่ยวข้องไว้ในคำตอบ
+หากไม่ทราบคำตอบ ให้ "answer" เป็น "<NOT_FOUND>" และให้ "found" เป็น false
+ตอบเป็น JSON เท่านั้น: {"answer": "...", "found": true หรือ false}
+
+คำถาม: <QUESTION>"""
+
+TEMPLATES = {"v1": _V1, "v2": _V2, "v3": _V3, "v4": _V4, "v5": _V5, "v6": _V6, "nr1": _NR1}
 DOC_LABEL = {"v4", "v5", "v6"}  # versions whose sections are labelled "เอกสาร [n]"
 
 

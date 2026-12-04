@@ -14,7 +14,7 @@ def reply(**kw):
     return json.dumps({"answer": "คำตอบ [2]", "citations": [2], "found": True} | kw, ensure_ascii=False)
 
 
-@pytest.mark.parametrize("version", sorted(TEMPLATES))
+@pytest.mark.parametrize("version", sorted(v for v in TEMPLATES if v != "nr1"))
 def test_render_fills_every_placeholder(version):
     p = render(version, " คำถาม ", ["ก", "ข"])
     assert "[1] ก" in p and "[2] ข" in p and "คำถาม: คำถาม" in p and NOT_FOUND in p
@@ -66,3 +66,8 @@ def test_not_found_answer_cites_nothing():
 def test_new_versions_label_documents_not_sections():
     p = render("v5", "q", ["ก", "ข", "ค"])
     assert "เอกสาร [1] ก" in p and "1 ถึง 3" in p and "หมายเลขมาตรา" not in p
+
+
+def test_no_retrieval_prompt_has_question_and_no_sections():
+    p = render("nr1", "คำถาม", [])
+    assert "คำถาม: คำถาม" in p and "[1]" not in p and "<" not in p
