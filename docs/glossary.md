@@ -41,3 +41,9 @@ GenAI terms, added the first time they appear in the project.
 | **Numbered citation** | Sections appear as [1]..[k] in the prompt; the model cites numbers and code maps them to section IDs, so any citation outside 1..k is caught exactly. | M6 |
 | **Abstaining ("not found")** | Answering with a fixed sentence when no provided section answers the question; like a classifier's reject option. | M6 |
 | **Structured output (JSON mode)** | Asking the provider to force valid JSON (`format="json"` in Ollama, `response_mime_type` in Gemini) so replies can be parsed reliably. | M6 |
+| **LLM-as-judge** | A second LLM scores answers against a reference with a fixed rubric; fast and cheap but biased, so it is validated against human scores on a sample. | M7 |
+| **Coverage / contradiction** | NitiBench's answer scores: coverage 0/50/100 = how many key points of the expert answer are present; contradiction 0/1 = does the answer contradict it. | M7 |
+| **Citation precision / recall** | Precision: share of cited sections that are correct. Recall: was the correct section cited. Computed exactly from section IDs, no judge. | M7 |
+| **Judge biases** | Verbosity (prefers long answers), self-preference (prefers its own style or family), leniency, position effects. | M7 |
+| **Weighted Cohen's kappa** | Agreement between two raters corrected for chance; "weighted" counts a 0-vs-100 disagreement as worse than 0-vs-50. 1 = perfect, 0 = chance level. | M7 |
+| **Golden context** | Giving the LLM only the correct section: an upper bound that shows how good answers could be if retrieval were perfect. | M7 |
