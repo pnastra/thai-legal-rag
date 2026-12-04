@@ -19,7 +19,7 @@ eval-rerank: data/index/section/embeddings.npy
 	uv run python -m thairag.eval_rerank
 
 LLM ?= typhoon
-PROMPT ?= v2
+PROMPT ?= v6
 ask: data/index/section/embeddings.npy
 	uv run python -m thairag.generate "$(Q)" --llm $(LLM) --prompt $(PROMPT)
 

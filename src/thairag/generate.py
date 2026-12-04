@@ -12,7 +12,7 @@ from thairag.prompts import NOT_FOUND, TEMPLATES, render
 
 K = 3  # sections given to the LLM (decided in M6, §12)
 RERANK_N = 20  # candidates the cross-encoder reorders (decided in M5, §12)
-DEFAULT_PROMPT = "v5"  # provisional until the M6 comparison picks one
+DEFAULT_PROMPT = "v6"  # chosen in M6 (§12): rules + quote first
 
 
 @dataclass
