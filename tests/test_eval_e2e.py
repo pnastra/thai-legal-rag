@@ -58,3 +58,13 @@ def test_weighted_kappa_counts_far_misses_more():
 def test_no_retrieval_answers_have_no_citation_checks():
     p = parse('{"answer": "ตามมาตรา 20", "found": true}', [])
     assert p["problems"] == [] and p["cited_ids"] == []
+
+
+def test_j2_judge_prompt_adds_only_the_citation_rule():
+    from thairag.eval_e2e import JUDGE_PROMPTS, judged_path
+
+    j1, j2 = JUDGE_PROMPTS["j1"], JUDGE_PROMPTS["j2"]
+    assert j2.startswith(j1.split("Length and style")[0]) and "citations are checked separately" in j2
+    assert "citations are checked separately" not in j1
+    assert judged_path("dev", "j1").name == "dev_judged.jsonl"  # old judgements stay where they were
+    assert judged_path("dev", "j2").name == "dev_judged_j2.jsonl"

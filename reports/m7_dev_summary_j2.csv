@@ -1,0 +1,3 @@
+setup,llm,n,judged,coverage,coverage_lo,coverage_hi,contradiction,full_coverage,not_found,citation_precision,citation_recall,correct_retrieved,clean,median_s
+best,typhoon,50,49,51.020,40.816,61.224,0.265,0.286,0.020,0.639,0.660,0.840,0.980,9.028
+none,typhoon,50,50,33.000,23.000,43.000,0.440,0.120,0.040,,0.000,,1.000,2.340

@@ -8,7 +8,8 @@ Usage:
   uv run python -m thairag.eval_e2e run --split dev --setups none best --llm typhoon
   uv run python -m thairag.eval_e2e repeat --split dev --n 30      # judge 30 answers again (repeatability)
   uv run python -m thairag.eval_e2e handcheck                       # write the blind hand-check file
-  uv run python -m thairag.eval_e2e agreement                       # after you fill it in
+  uv run python -m thairag.eval_e2e agreement --judge j2            # after you fill it in
+  uv run python -m thairag.eval_e2e rejudge --split test --judge j2  # judge saved answers with a judge version
 """
 
 import argparse
@@ -34,7 +35,7 @@ HANDCHECK = REPORTS / "m7_handcheck_dev.csv"
 HANDCHECK_KEY = CACHE / "handcheck_key.csv"
 COVERAGE = (0, 50, 100)
 
-JUDGE_PROMPT = """You are grading an answer to a Thai legal question against an expert reference answer.
+_JUDGE_HEAD = """You are grading an answer to a Thai legal question against an expert reference answer.
 Question: {question}
 Reference answer (expert, treat as correct): {reference}
 Model answer: {answer}
@@ -43,7 +44,21 @@ Score:
 - coverage: 100 if the model answer contains all key legal points of the reference, 50 if some, 0 if none.
 - contradiction: 1 if any statement in the model answer contradicts the reference, else 0.
 If the model answer says it could not find the answer, coverage is 0 and contradiction is 0.
-Length and style do not matter. Reply with JSON only: {{"coverage": 0|50|100, "contradiction": 0|1, "reason": "<one sentence>"}}"""
+"""
+_JUDGE_TAIL = """Length and style do not matter. Reply with JSON only: \
+{{"coverage": 0|50|100, "contradiction": 0|1, "reason": "<one sentence>"}}"""
+# j2 (M7, 9 Dec): the hand check showed j1 lowering coverage when the answer text names no statute section,
+# although our answers give citations in a separate field that is scored exactly. j2 adds the rule the human used.
+_J2_RULE = """The statute citation (law name, section number) is not a key legal point: do not lower coverage \
+because the model answer does not cite a section; citations are checked separately. But a section number written \
+in the model answer that conflicts with the reference counts as a contradiction.
+"""
+JUDGE_PROMPTS = {"j1": _JUDGE_HEAD + _JUDGE_TAIL, "j2": _JUDGE_HEAD + _J2_RULE + _JUDGE_TAIL}
+JUDGE_VERSION = "j2"  # current judge; j1 kept to report the before/after agreement
+
+
+def judged_path(split: str, version: str = JUDGE_VERSION) -> Path:
+    return CACHE / (f"{split}_judged.jsonl" if version == "j1" else f"{split}_judged_{version}.jsonl")
 
 
 # ---------- judge ----------
@@ -64,17 +79,18 @@ def parse_judge(text: str) -> dict:
 class Judge:
     """Claude Haiku over plain HTTPS (httpx). No temperature: this model does not accept one."""
 
-    def __init__(self, client=None, retries: int = 4):
+    def __init__(self, client=None, retries: int = 4, version: str = JUDGE_VERSION):
         import httpx
 
         load_env()
         self.client = client or httpx.Client(timeout=60)
         self.retries = retries
+        self.prompt = JUDGE_PROMPTS[version]
         self.key = os.environ.get("ANTHROPIC_API_KEY", "")
 
     def score(self, question: str, reference: str, answer: str) -> dict:
         body = {"model": JUDGE_MODEL, "max_tokens": JUDGE_MAX_TOKENS, "messages": [
-            {"role": "user", "content": JUDGE_PROMPT.format(question=question, reference=reference, answer=answer)}]}
+            {"role": "user", "content": self.prompt.format(question=question, reference=reference, answer=answer)}]}
         headers = {"x-api-key": self.key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
         for attempt in range(self.retries):
             r = self.client.post("https://api.anthropic.com/v1/messages", json=body, headers=headers)
@@ -145,7 +161,7 @@ def run(split: str, setups: list[str], llm_name: str) -> None:
     qs = load_llm_questions(split)
     if llm_name == "gemini":
         qs = gemini_subset(qs)
-    answers, judged = Cache(CACHE / f"{split}_answers.jsonl"), Cache(CACHE / f"{split}_judged.jsonl")
+    answers, judged = Cache(CACHE / f"{split}_answers.jsonl"), Cache(judged_path(split))
     llm, judge = get_llm(llm_name), Judge()
 
     retriever = bm25 = texts = None
@@ -202,8 +218,8 @@ def run(split: str, setups: list[str], llm_name: str) -> None:
     summarise(split)
 
 
-def collect(split: str) -> pd.DataFrame:
-    answers, judged = Cache(CACHE / f"{split}_answers.jsonl"), Cache(CACHE / f"{split}_judged.jsonl")
+def collect(split: str, version: str = JUDGE_VERSION) -> pd.DataFrame:
+    answers, judged = Cache(CACHE / f"{split}_answers.jsonl"), Cache(judged_path(split, version))
     qs = load_llm_questions(split).set_index("question_id")
     rows = []
     for key, a in answers.data.items():
@@ -221,12 +237,13 @@ def collect(split: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def summarise(split: str) -> pd.DataFrame:
+def summarise(split: str, version: str = JUDGE_VERSION) -> pd.DataFrame:
     import mlflow
 
-    df = collect(split)
+    df = collect(split, version)
     REPORTS.mkdir(exist_ok=True)
-    df.to_csv(REPORTS / f"m7_{split}_answers.csv", index=False)  # gitignored: question and answer text
+    if version == JUDGE_VERSION:
+        df.to_csv(REPORTS / f"m7_{split}_answers.csv", index=False)  # gitignored: question and answer text
     out = []
     for (setup, llm_name), g in df.groupby(["setup", "llm"]):
         cov = g["coverage"].dropna().astype(float)
@@ -241,12 +258,12 @@ def summarise(split: str) -> pd.DataFrame:
             row["coverage_lo"], row["coverage_hi"] = bootstrap(cov.to_numpy())
         out.append(row)
     table = pd.DataFrame(out)
-    table.to_csv(REPORTS / f"m7_{split}_summary.csv", index=False, float_format="%.3f")
+    table.to_csv(REPORTS / f"m7_{split}_summary_{version}.csv", index=False, float_format="%.3f")
     mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
     mlflow.set_experiment(f"m7-e2e-{split}")
     for r in out:
-        with mlflow.start_run(run_name=f"{r['setup']}-{r['llm']}"):
-            mlflow.log_params({"setup": r["setup"], "llm": r["llm"], "judge": JUDGE_MODEL, "k": K,
+        with mlflow.start_run(run_name=f"{r['setup']}-{r['llm']}-{version}"):
+            mlflow.log_params({"setup": r["setup"], "llm": r["llm"], "judge": JUDGE_MODEL, "judge_prompt": version, "k": K,
                                "prompt": "nr1" if r["setup"] == "none" else DEFAULT_PROMPT, "n": r["n"]})
             mlflow.log_metrics({k: float(v) for k, v in r.items()
                                 if k not in ("setup", "llm", "n") and pd.notna(v)})
@@ -259,7 +276,7 @@ def summarise(split: str) -> pd.DataFrame:
 
 def repeat(split: str, n: int) -> None:
     """Judge n already-judged answers a second time, to measure how repeatable the judge is."""
-    answers, judged = Cache(CACHE / f"{split}_answers.jsonl"), Cache(CACHE / f"{split}_judged.jsonl")
+    answers, judged = Cache(CACHE / f"{split}_answers.jsonl"), Cache(judged_path(split, "j1"))  # measured on j1
     again = Cache(CACHE / f"{split}_judged_repeat.jsonl")
     qs = load_llm_questions(split).set_index("question_id")
     keys = pd.Series(sorted(k for k in judged.data if judged.data[k].get("coverage") is not None))
@@ -276,7 +293,7 @@ def repeat(split: str, n: int) -> None:
 
 def make_handcheck(n: int = 30) -> None:
     """Blind file for the human check: dev answers from both setups, shuffled, without judge scores."""
-    df = collect("dev").dropna(subset=["coverage"])
+    df = collect("dev", "j1").dropna(subset=["coverage"])  # the hidden key holds j1 scores
     picked = pd.concat([g.sample(n=min(n // 2, len(g)), random_state=SEED) for _, g in df.groupby("setup")])
     picked = picked.sample(frac=1, random_state=SEED).reset_index(drop=True)
     picked.insert(0, "id", range(1, len(picked) + 1))
@@ -311,10 +328,31 @@ def weighted_kappa(a, b, labels) -> float:
     return float(cohen_kappa_score(a, b, labels=list(labels), weights="linear"))
 
 
-def agreement() -> None:
+def rejudge(split: str, version: str = JUDGE_VERSION) -> None:
+    """Judge every saved answer of a split with judge prompt `version`; never generates new answers."""
+    answers, judged = Cache(CACHE / f"{split}_answers.jsonl"), Cache(judged_path(split, version))
+    qs = load_llm_questions(split).set_index("question_id")
+    judge, todo = Judge(version=version), [k for k in answers.data if judged.get(k) is None]
+    print(f"{split}: {len(todo)} answers to judge with {version}", flush=True)
+    for i, key in enumerate(todo, start=1):
+        qid = key.split("|")[3]
+        try:
+            judged.put(key, judge.score(qs.loc[qid, "question"], qs.loc[qid, "reference"], answers.get(key)["answer"]))
+        except Exception as e:  # noqa: BLE001 -- a rerun retries this one
+            print(f"{key}: judge failed ({type(e).__name__})", flush=True)
+        if i % 50 == 0:
+            print(f"{i}/{len(todo)}", flush=True)
+    summarise(split, version)
+
+
+def agreement(version: str = JUDGE_VERSION) -> None:
     human = pd.read_csv(HANDCHECK, encoding="utf-8-sig", dtype=str)
     human = human[human["id"] != "RUBRIC"].astype({"id": int})
-    key = pd.read_csv(HANDCHECK_KEY)
+    key = pd.read_csv(HANDCHECK_KEY)  # holds the j1 scores; other versions are read from their cache
+    if version != "j1":
+        judged = Cache(judged_path("dev", version))
+        key["coverage"] = key["key"].map(lambda k: (judged.get(k) or {}).get("coverage"))
+        key["contradiction"] = key["key"].map(lambda k: (judged.get(k) or {}).get("contradiction"))
     m = human.merge(key, on="id", suffixes=("_human", "_judge"))
     m = m[m["coverage_human"].notna() & (m["coverage_human"].str.strip() != "")]
     hc, jc = m["coverage_human"].astype(float).astype(int), m["coverage_judge"].astype(int)
@@ -322,7 +360,7 @@ def agreement() -> None:
     rng = np.random.default_rng(SEED)
     boots = [weighted_kappa(hc.to_numpy()[i], jc.to_numpy()[i], COVERAGE)
              for i in rng.integers(0, len(m), (2000, len(m)))]
-    print(f"{len(m)} answers scored by you")
+    print(f"judge {version}: {len(m)} answers scored by you")
     print(f"coverage: exact agreement {np.mean(hc == jc):.2f}, weighted kappa {weighted_kappa(hc, jc, COVERAGE):.2f} "
           f"(95% CI {np.nanpercentile(boots, 2.5):.2f} to {np.nanpercentile(boots, 97.5):.2f}); "
           f"mean you {hc.mean():.0f} vs judge {jc.mean():.0f}")
@@ -342,9 +380,14 @@ def main() -> None:
     rp.add_argument("--split", default="dev")
     rp.add_argument("--n", type=int, default=30)
     sub.add_parser("handcheck")
-    sub.add_parser("agreement")
+    ag = sub.add_parser("agreement")
+    ag.add_argument("--judge", choices=sorted(JUDGE_PROMPTS), default=JUDGE_VERSION)
+    rj = sub.add_parser("rejudge")
+    rj.add_argument("--split", choices=["dev", "test"], required=True)
+    rj.add_argument("--judge", choices=sorted(JUDGE_PROMPTS), default=JUDGE_VERSION)
     s = sub.add_parser("summary")
     s.add_argument("--split", default="dev")
+    s.add_argument("--judge", choices=sorted(JUDGE_PROMPTS), default=JUDGE_VERSION)
     a = ap.parse_args()
     if a.cmd == "run":
         run(a.split, a.setups, a.llm)
@@ -353,9 +396,11 @@ def main() -> None:
     elif a.cmd == "handcheck":
         make_handcheck()
     elif a.cmd == "agreement":
-        agreement()
+        agreement(a.judge)
+    elif a.cmd == "rejudge":
+        rejudge(a.split, a.judge)
     else:
-        summarise(a.split)
+        summarise(a.split, a.judge)
 
 
 if __name__ == "__main__":
