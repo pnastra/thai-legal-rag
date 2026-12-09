@@ -1,0 +1,6 @@
+cause_exact,not wrong,wrong,All
+correct section cited,203,25,228
+retrieval miss,18,16,34
+said not found,0,4,4
+wrong section cited,21,13,34
+All,242,58,300

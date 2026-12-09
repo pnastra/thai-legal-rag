@@ -1,0 +1,6 @@
+setup,llm,n,judged,coverage,coverage_lo,coverage_hi,contradiction,full_coverage,not_found,citation_precision,citation_recall,correct_retrieved,clean,median_s
+best,gemini,43,43,73.256,61.628,83.721,0.047,0.605,0.116,0.772,0.791,0.860,1.000,5.819
+best,typhoon,300,300,60.167,56.000,64.167,0.120,0.370,0.020,0.739,0.760,0.887,0.987,10.543
+bm25,typhoon,300,300,50.833,46.333,55.333,0.147,0.297,0.053,0.634,0.627,0.717,0.990,9.386
+golden,typhoon,300,300,66.667,63.167,70.167,0.067,0.407,0.023,1.000,0.963,1.000,0.987,6.494
+none,typhoon,300,300,27.167,23.663,30.500,0.393,0.057,0.107,,0.000,,1.000,2.662

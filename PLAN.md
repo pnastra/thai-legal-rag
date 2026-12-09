@@ -26,22 +26,6 @@ A 2.5-week portfolio project for a **GenAI beginner**: build a **retrieval-augme
 | Sun 20 | Buffer | |
 | Mon 21 | **Ship** | Never cut: the M7 test run |
 
----|---|---|
-| Mon 30 Nov | M5 | |
-| Tue 1 Dec | M5; start M6 | |
-| Wed 2 | M6 | |
-| Thu 3 | M6; start M7 | |
-| Fri 4 | M7 | |
-| Sat 5 | M7 | **CP2:** test table done, else re-plan with me (fallbacks in §11) |
-| Sun 6 | M8 | |
-| Mon 7 | M8; start M9 | |
-| Tue 8 | M9 | |
-| Wed 9 | M9; start M10 | |
-| Thu 10 | M10; start M11 | |
-| Fri 11 | M11 | |
-| Sat 12 | M11 | |
-| Sun 13 | Buffer → ship | Never cut: the M7 test run |
-
 ---
 
 ## 1. Working rules for Claude Code
@@ -428,3 +412,4 @@ Claude Code adds 2–4 lines at the end of every session: date, milestone, what 
 | 2026-12-04 | M7 | Judge works (Claude Haiku 5.5 via httpx; no temperature allowed, so repeatability will be measured; ~$0.0003 per answer, $0.10/$0.50 per M tokens). `eval_e2e.py`: setups none/bm25/best/golden, resumable cache, exact citation P/R, blind hand-check file, weighted kappa; prompt `nr1` for no retrieval. 58 tests pass. Dev run (50 × none/best, Typhoon) started. Next: dev table, repeatability (30), hand check (30), then the test run after OK; CP2 Sat 5 Dec. |
 | 2026-12-08 | M7 | Test run started after OK. **Gemini (d), day 1:** 20/60 of the fixed subset answered + judged (stopped at the daily 429; 2 Gemini 504s retried later); early coverage 62.5 (95% CI 45–80), citation recall 0.70: too few to read. **Typhoon (a/b/c/e) on 300 test questions** running in the background under `caffeinate` (≈1,200 Haiku calls ≈ $0.36), resumable from cache; run in parallel with the hand check (if the judge needs a fix, test answers are re-judged, not regenerated). Hand check: 30 dev answers scored blind; rules: score the answer text only (citations measured exactly elsewhere), a wrong section number in the text counts as a contradiction; rows 7 and 8 still lack contradiction. Next: fill rows 7–8 → agreement; Gemini day 2 (Wed 9) and 3 (Thu 10); test table; failure analysis. |
 | 2026-12-08 | M7 | **Judge–human agreement (30 dev):** coverage exact 0.60, weighted kappa 0.49 (95% CI 0.25–0.69), mean you 65 vs judge 52; contradiction exact 0.83, kappa 0.51. RAG gain you +30 vs judge +23. Cause: in 6 of 7 "you 100 / judge 50" rows the judge docks the answer for omitting the statute citation, which v6 puts in JSON (scored exactly elsewhere) and the judge never sees. Typhoon test run at 818/~1,200 (best 190/300, ~40 s/question), still running. **OPEN — ask the user at the start of next session:** (1) judge fix A keep / **B add "ignore citations" rule + re-judge saved dev+test answers (recommended)** / C = B + ~15 fresh hand-scored dev answers; (2) OK for ~1,300 Haiku re-judge calls ≈ $0.40? Then: check Typhoon run finished (resume with the same command if not), Gemini day 2. |
+| 2026-12-09 | M7 | Judge j2 (§12): dev kappa 0.49 → 0.61. **Final test table (300, Typhoon, j2):** coverage none 27.2 (95% CI 23.7–30.5), BM25 50.8 (46.3–55.3), best 60.2 (56.0–64.2), golden 66.7 (63.2–70.2); contradiction 0.39 / 0.15 / 0.12 / 0.07; citation recall – / 0.63 / 0.76 / 0.96. Gemini day 2 → 43/60: on the same 43, Gemini 73.3 vs Typhoon 61.6 (+11.6, CI +1.2 to +22.1). Failure causes (best, 58 wrong of 300): 25 correct section cited, 16 retrieval miss, 13 wrong section cited, 4 said not found; 15 picked to read (`reports/m7_test_failures_to_read.csv`, gitignored). `failures` + `rejudge` commands; 60 tests pass. Re-planned: ship Mon 21 Dec (§12). Next (Fri 11): Gemini day 3, read the 15 failures together, M7 check questions → M7 done. |
