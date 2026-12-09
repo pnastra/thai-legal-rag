@@ -8,10 +8,25 @@ A 2.5-week portfolio project for a **GenAI beginner**: build a **retrieval-augme
 
 **I am new to GenAI.** This plan goes slower at the start, builds concepts by hand before using frameworks, and explains every new idea before using it (see "Learning mode").
 
-**Timebox (revised 30 Nov 2026):** M0–M4 done; ~25.5 h left at **max 2 h/day** → work 30 Nov–12 Dec, buffer Sun 13 Dec, **ship Sun 13 Dec 2026**. Full scope, nothing cut. No new scope after M8. (Earlier: 4 h/day, ship 4 Dec; original: 46 h, 17 Oct–5 Nov.)
+**Timebox (revised 9 Dec 2026):** M0–M6 done, M7 nearly done; ~15.5 h left at **max 2 h/day, weekends included**, days off Thu 10 and Sat 12 Dec → **ship Mon 21 Dec 2026**, buffer Sun 20. Full scope, nothing cut. No new scope after M8. (Earlier: 2 h/day, ship 13 Dec; 4 h/day, ship 4 Dec; original: 46 h, 17 Oct–5 Nov.)
 
 | Day | Milestone | Checkpoint |
 |---|---|---|
+| Wed 9 Dec | M7: re-judge (j2) → Typhoon test table; prepare failure analysis | |
+| Thu 10 | — day off — | |
+| Fri 11 | M7: Gemini day 3, failure analysis (15 answers), check questions | M7 done |
+| Sat 12 | — day off — | |
+| Sun 13 | M8 | |
+| Mon 14 | M8 | **CP3:** M8 done, else apply the §11 trims (M10 CI only, lean README, dense-only demo) |
+| Tue 15 | M9 🧠 + Dockerfile | |
+| Wed 16 | M9 deploy (ask before each cloud step) | |
+| Thu 17 | M10 | |
+| Fri 18 | M11 | |
+| Sat 19 | M11 | |
+| Sun 20 | Buffer | |
+| Mon 21 | **Ship** | Never cut: the M7 test run |
+
+---|---|---|
 | Mon 30 Nov | M5 | |
 | Tue 1 Dec | M5; start M6 | |
 | Wed 2 | M6 | |
@@ -386,6 +401,7 @@ gcp-*.json
 | 2026-12-04 | M6 | **Prompt: v6** (rules + document labels `เอกสาร [n]` + quote first, JSON `{quote, answer, citations, found}`), k = 3. Typhoon on 20 dev questions: cited correct 0.60 (ceiling 0.90), clean 0.95, 9.0 s/answer. v1–v3 used "หมายเลขมาตรา", which the model read as the law's own section number → fixed in v4–v6; inline [n] markers dropped (JSON citations only) | v5 (same correctness, 0.90 clean, 6.1 s, the only version also checked on Gemini); v4; v1–v3 | User's choice: cleanest output and a visible quote as evidence for readers and the judge. Risk: v6 not yet checked on Gemini (daily limit); first seen in the M7 (d) sample |
 | 2026-12-04 | M7 | Judge: Claude Haiku 5.5; rubric: NitiBench coverage 0/50/100 + contradiction 0/1 against the expert reference answer, plus exact citation precision/recall from section IDs. Test setups (a) no retrieval, (b) BM25 RAG, (c) best RAG, (e) golden context with **Typhoon** on the 300 test LLM questions; (d) best RAG with **Gemini on a fixed 60-question subset** (seed 42, 20/day over 3 days), compared with Typhoon on the same 60. Hand check: 30 **dev** answers scored blind by me; exact agreement + weighted kappa with bootstrap CI. Call counts and Haiku price confirmed before the run (cost guard) | Judge: Haiku / larger Claude / Gemini / none; rubric: NitiBench / binary / 1–5; Gemini: 60-question sample / paid tier / drop (d) / other provider | User's choice: no self-preference, comparable with the paper, free, fits the schedule; (d) reported with its wider interval (±~12 pts) |
 | 2026-12-09 | M7 | **Judge prompt j2** = j1 + one rule: a missing statute citation does not lower coverage (citations are scored exactly elsewhere); a section number in the answer that conflicts with the reference is a contradiction (the rule used in the hand check). Re-judge all saved dev + test answers (~1,320 Haiku calls ≈ $0.40, approved); j1 kept for before/after. Dev agreement (30): coverage kappa 0.49 → **0.61** (95% CI 0.36–0.81), exact 0.60 → 0.70; contradiction kappa 0.51 → 0.63. Below the 0.8 'over-fitted' flag → no fresh hand check (C) | A keep j1 and report bias; B j2 + re-judge; C B + 15 fresh hand scores | User chose B: j1 docked 6 of 7 disagreeing answers for a missing citation it never saw (v6 puts citations in JSON), understating the RAG gain; caveat: j2 checked on the same 30 rows |
+| 2026-12-09 | — | Ship moved to **Mon 21 Dec**, full scope, 2 h/day incl. weekends, days off Thu 10 and Sat 12; new **CP3 Mon 14 Dec** (M8 done, else §11 trims) | A full scope, ship 20 Dec; B §11 trims, ~17 Dec; C results first by 13 Dec, demo as v1.1; D ~4 h/day to keep 13 Dec | User chose A: no hard external date; live demo + auto-deploy matter for the target roles; M7 took longer than estimated (judge fix, Gemini 20/day) |
 | 2026-11-30 | — | Cap 2 h/day; ship moved to Sun 13 Dec; nothing cut; CP2 moved to Sat 5 Dec | Apply the pre-agreed CP2 cuts and keep 4 Dec | User's choice: keep full scope, extend the date |
 | 2026-11-30 | — | `docs/learning-notes.md` kept local (gitignored); earlier versions stay in git history | Keep it public | User's choice |
 
