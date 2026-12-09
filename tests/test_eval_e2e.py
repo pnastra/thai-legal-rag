@@ -68,3 +68,13 @@ def test_j2_judge_prompt_adds_only_the_citation_rule():
     assert "citations are checked separately" not in j1
     assert judged_path("dev", "j1").name == "dev_judged.jsonl"  # old judgements stay where they were
     assert judged_path("dev", "j2").name == "dev_judged_j2.jsonl"
+
+
+def test_exact_cause_follows_section_ids():
+    from thairag.eval_e2e import exact_cause
+
+    base = {"correct_retrieved": True, "found": True, "citation_recall": 1.0}
+    assert exact_cause(base) == "correct section cited"
+    assert exact_cause(base | {"correct_retrieved": False}) == "retrieval miss"
+    assert exact_cause(base | {"found": False}) == "said not found"
+    assert exact_cause(base | {"citation_recall": 0.0}) == "wrong section cited"

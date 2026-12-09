@@ -45,3 +45,4 @@ reports/m6_prompts_*.csv
 reports/m7_*_answers.csv
 reports/m7_handcheck_dev.csv
 reports/*.log
+reports/m7_*_failures_to_read.csv

@@ -369,6 +369,37 @@ def agreement(version: str = JUDGE_VERSION) -> None:
     print("disagreements on coverage:\n", diff.to_string(index=False))
 
 
+# ---------- failure analysis ----------
+
+def exact_cause(row) -> str:
+    """Why an answer could go wrong, from section IDs alone (no judge needed)."""
+    if not row["correct_retrieved"]:
+        return "retrieval miss"
+    if not row["found"]:
+        return "said not found"
+    if row["citation_recall"] == 0:
+        return "wrong section cited"
+    return "correct section cited"
+
+
+def failures(split: str = "test", setup: str = "best", llm_name: str = "typhoon", n: int = 15) -> None:
+    """Exact cause for every answer of one setup, crossed with the judge's verdict; n wrong answers to read."""
+    df = collect(split)
+    df = df[(df["setup"] == setup) & (df["llm"] == llm_name)].copy()
+    df["cause_exact"] = df.apply(exact_cause, axis=1)
+    df["wrong"] = (df["coverage"] == 0) | (df["contradiction"] == 1)  # judge (current version) says wrong
+    table = pd.crosstab(df["cause_exact"], df["wrong"].map({True: "wrong", False: "not wrong"}), margins=True)
+    table.to_csv(REPORTS / f"m7_{split}_failure_causes.csv")
+    print(f"{split} {setup} {llm_name}: {len(df)} answers, {int(df['coverage'].notna().sum())} judged")
+    print(table)
+    picked = df[df["wrong"]].sample(n=min(n, int(df["wrong"].sum())), random_state=SEED)
+    cols = ["question_id", "cause_exact", "question", "reference", "answer", "correct", "cited", "retrieved",
+            "coverage", "contradiction", "judge_reason"]
+    picked[cols].assign(cause_human="", note="").to_csv(
+        REPORTS / f"m7_{split}_failures_to_read.csv", index=False, encoding="utf-8-sig")  # gitignored: text
+    print(f"wrote {len(picked)} wrong answers to read: reports/m7_{split}_failures_to_read.csv")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -380,6 +411,9 @@ def main() -> None:
     rp.add_argument("--split", default="dev")
     rp.add_argument("--n", type=int, default=30)
     sub.add_parser("handcheck")
+    f = sub.add_parser("failures")
+    f.add_argument("--split", default="test")
+    f.add_argument("--n", type=int, default=15)
     ag = sub.add_parser("agreement")
     ag.add_argument("--judge", choices=sorted(JUDGE_PROMPTS), default=JUDGE_VERSION)
     rj = sub.add_parser("rejudge")
@@ -397,6 +431,8 @@ def main() -> None:
         make_handcheck()
     elif a.cmd == "agreement":
         agreement(a.judge)
+    elif a.cmd == "failures":
+        failures(a.split, n=a.n)
     elif a.cmd == "rejudge":
         rejudge(a.split, a.judge)
     else:
