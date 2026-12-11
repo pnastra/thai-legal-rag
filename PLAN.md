@@ -8,7 +8,7 @@ A 2.5-week portfolio project for a **GenAI beginner**: build a **retrieval-augme
 
 **I am new to GenAI.** This plan goes slower at the start, builds concepts by hand before using frameworks, and explains every new idea before using it (see "Learning mode").
 
-**Timebox (revised 9 Dec 2026):** M0–M6 done, M7 nearly done; ~15.5 h left at **max 2 h/day, weekends included**, days off Thu 10 and Sat 12 Dec → **ship Mon 21 Dec 2026**, buffer Sun 20. Full scope, nothing cut. No new scope after M8. (Earlier: 2 h/day, ship 13 Dec; 4 h/day, ship 4 Dec; original: 46 h, 17 Oct–5 Nov.)
+**Timebox (revised 9 Dec 2026):** M0–M7 done; ~15.5 h left as of 9 Dec at **max 2 h/day, weekends included**, days off Thu 10 and Sat 12 Dec → **ship Mon 21 Dec 2026**, buffer Sun 20. Full scope, nothing cut. No new scope after M8. (Earlier: 2 h/day, ship 13 Dec; 4 h/day, ship 4 Dec; original: 46 h, 17 Oct–5 Nov.)
 
 | Day | Milestone | Checkpoint |
 |---|---|---|
@@ -215,11 +215,11 @@ Twelve milestones (M0–M11): about 18 h in week 1, 18 h in week 2, 10 h in the 
 **Done when:** `make ask Q="..."` returns a Thai answer with citations to real section IDs, and a test checks that every cited ID exists in the retrieved set.
 
 #### M7 — End-to-end evaluation (≈5 h) 🧠 — **cost guard applies**
-- [ ] **Learn:** LLM-as-judge — how it works, its biases (prefers long answers, its own style), and why we validate it against human judgement
-- [ ] **🧠 Brainstorm — judging:** which judge model (must differ from the answering model if possible), scoring rubric (coverage 0/50/100 and contradiction 0/1 as in NitiBench, plus citation precision/recall computed exactly from section IDs), how many answers I check by hand (target 30)
-- [ ] `eval_e2e.py`; run on dev; **I hand-score 30 answers**; compute judge–human agreement and record it
-- [ ] Run the **final comparison once on test**: (a) LLM with no retrieval, (b) BM25 RAG, (c) best RAG, (d) best RAG with the local vs hosted LLM, (e) golden context (correct section given) as the upper bound
-- [ ] Failure analysis: 15 wrong answers, grouped by cause (retrieval miss, wrong section cited, misread law, Thai language issue)
+- [x] **Learn:** LLM-as-judge — how it works, its biases (prefers long answers, its own style), and why we validate it against human judgement
+- [x] **🧠 Brainstorm — judging:** which judge model (must differ from the answering model if possible), scoring rubric (coverage 0/50/100 and contradiction 0/1 as in NitiBench, plus citation precision/recall computed exactly from section IDs), how many answers I check by hand (target 30)
+- [x] `eval_e2e.py`; run on dev; **I hand-score 30 answers**; compute judge–human agreement and record it
+- [x] Run the **final comparison once on test**: (a) LLM with no retrieval, (b) BM25 RAG, (c) best RAG, (d) best RAG with the local vs hosted LLM, (e) golden context (correct section given) as the upper bound
+- [x] Failure analysis: 15 wrong answers, grouped by cause (retrieval miss, wrong section cited, misread law, Thai language issue)
 
 **Done when:** the final test table, judge–human agreement and the failure-analysis notes are saved for the README.
 
@@ -280,7 +280,7 @@ Twelve milestones (M0–M11): about 18 h in week 1, 18 h in week 2, 10 h in the 
 - [ ] Public GitHub repo with README, MIT license (code), passing CI badge
 - [ ] A live Cloud Run URL that answers Thai legal questions with citations
 - [ ] Retrieval ablation (BM25 / dense / hybrid / reranker) on dev, final comparison on test run **once**
-- [ ] LLM-as-judge validated against my 30 hand-scored answers, agreement reported
+- [x] LLM-as-judge validated against my 30 hand-scored answers, agreement reported
 - [ ] Every 🧠 decision recorded in §12; glossary in `docs/`; learning notes kept locally (`docs/learning-notes.md`, gitignored)
 - [ ] No API keys, datasets, indexes or model weights in the git history
 - [ ] The legal-information disclaimer appears in the README and in API responses
@@ -414,3 +414,4 @@ Claude Code adds 2–4 lines at the end of every session: date, milestone, what 
 | 2026-12-08 | M7 | **Judge–human agreement (30 dev):** coverage exact 0.60, weighted kappa 0.49 (95% CI 0.25–0.69), mean you 65 vs judge 52; contradiction exact 0.83, kappa 0.51. RAG gain you +30 vs judge +23. Cause: in 6 of 7 "you 100 / judge 50" rows the judge docks the answer for omitting the statute citation, which v6 puts in JSON (scored exactly elsewhere) and the judge never sees. Typhoon test run at 818/~1,200 (best 190/300, ~40 s/question), still running. **OPEN — ask the user at the start of next session:** (1) judge fix A keep / **B add "ignore citations" rule + re-judge saved dev+test answers (recommended)** / C = B + ~15 fresh hand-scored dev answers; (2) OK for ~1,300 Haiku re-judge calls ≈ $0.40? Then: check Typhoon run finished (resume with the same command if not), Gemini day 2. |
 | 2026-12-09 | M7 | Judge j2 (§12): dev kappa 0.49 → 0.61. **Final test table (300, Typhoon, j2):** coverage none 27.2 (95% CI 23.7–30.5), BM25 50.8 (46.3–55.3), best 60.2 (56.0–64.2), golden 66.7 (63.2–70.2); contradiction 0.39 / 0.15 / 0.12 / 0.07; citation recall – / 0.63 / 0.76 / 0.96. Gemini day 2 → 43/60: on the same 43, Gemini 73.3 vs Typhoon 61.6 (+11.6, CI +1.2 to +22.1). Failure causes (best, 58 wrong of 300): 25 correct section cited, 16 retrieval miss, 13 wrong section cited, 4 said not found; 15 picked to read (`reports/m7_test_failures_to_read.csv`, gitignored). `failures` + `rejudge` commands; 60 tests pass. Re-planned: ship Mon 21 Dec (§12). Next (Fri 11): Gemini day 3, read the 15 failures together, M7 check questions → M7 done. |
 | 2026-12-10 | M7 | **Gemini (d) complete, 60/60** (one 503 retried). Best RAG on the same 60 test questions, j2: coverage Gemini 77.5 vs Typhoon 62.5 (**+15.0**, paired 95% CI +5.8 to +23.3; better/tie/worse 21/35/4); contradiction 0.05 vs 0.12 (CI of the difference includes 0); citation recall 0.83 vs 0.77 (CI +0.00 to +0.15); says "not found" more often (0.08 vs 0.02). Same retrieved sections for both, so the gap comes from the LLM. The test run is finished. Next: read the 15 failures together, M7 check questions → M7 done. |
+| 2026-12-11 | M7 | **M7 done.** Read 15 random wrong answers (of 58; best RAG, Typhoon): retrieval miss 5, misread law 4, wrong section used 3, doubtful reference 2, Thai language issue 1. In 10 of 15 the correct section had been retrieved. Patterns: rules with exceptions, long lists of bans, similar wording, vague questions, benchmark errors. Notes in `reports/m7_failure_analysis.md`, labels in `reports/m7_test_failure_labels.csv` (the user saw a suggested cause first, so labels are not independent). No scores changed. Gemini subset kept at 60 (no optional stopping). 60 tests pass. Next: Sat 12 off; Sun 13 M8 (API, guardrails, tracing). |

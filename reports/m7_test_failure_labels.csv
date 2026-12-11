@@ -1,0 +1,16 @@
+﻿n,question_id,cause_exact,cause_human,note
+1,test-00020,said not found,misread law,Had s.24 but did not apply 8 years > 5 years; said not found
+2,test-00241,retrieval miss,retrieval miss,"Claude remark, not confirmed by user: reference may be doubtful (s.12 bis bans anyone from moving seized property)"
+3,test-01799,retrieval miss,retrieval miss,"Second cause: Thai language issue (read ""how much"" as ""how long"")"
+4,test-00659,retrieval miss,retrieval miss,"""Not found"" was the right behaviour: the answer was not in the retrieved sections"
+5,test-02700,retrieval miss,retrieval miss,Needs several sections (s.1449 and s.1496)
+6,test-03370,correct section cited,doubtful reference,"Model answer follows s.48 para 1; reference gives para 2-3, the opposite case"
+7,test-02076,wrong section cited,wrong section cited,Possible second cause (user): Thai language issue; top-ranked s.1382 matches the wording but is the wrong context
+8,test-01481,said not found,misread law,s.55 ranked first; missed item (7) in a long list; said not found
+9,test-02833,wrong section cited,wrong section cited,"Cited s.67 instead of s.64; both say 45 days, model wrote 40"
+10,test-00615,retrieval miss,retrieval miss,"Question too vague: names no law; answer is right for public companies (s.125, s.122)"
+11,test-02905,correct section cited,doubtful reference,"Possible second cause (user): misread law, it cited s.4/1 (SEC board) but answered Minister. s.4 (7) supports Minister; s.4/1 is about what is NOT a securities business"
+12,test-00195,correct section cited,Thai language issue,"Right section cited, but answered with the name of the law; misread the question"
+13,test-01941,correct section cited,misread law,"Kept the ban in s.1040, dropped the conditions (consent of all partners, or agreed otherwise)"
+14,test-01686,wrong section cited,wrong section cited,"Question does not say which company type; used public companies law s.39, s.1104 ranked third"
+15,test-00488,correct section cited,misread law,"Applied the exemption (government bonds, cooperatives) to everything"
