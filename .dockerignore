@@ -1,0 +1,10 @@
+# Whitelist: only what the API needs goes into the image (never .env, raw data, caches or logs)
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!api/
+!data/index/section/
+**/__pycache__

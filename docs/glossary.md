@@ -47,3 +47,8 @@ GenAI terms, added the first time they appear in the project.
 | **Judge biases** | Verbosity (prefers long answers), self-preference (prefers its own style or family), leniency, position effects. | M7 |
 | **Weighted Cohen's kappa** | Agreement between two raters corrected for chance; "weighted" counts a 0-vs-100 disagreement as worse than 0-vs-50. 1 = perfect, 0 = chance level. | M7 |
 | **Golden context** | Giving the LLM only the correct section: an upper bound that shows how good answers could be if retrieval were perfect. | M7 |
+| **Guardrail** | A check around the model that blocks bad input or output, e.g. reject empty questions, never return an answer without a valid citation. | M8 |
+| **Tracing** | Logging each request as one structured record (retrieved IDs, model, latency, tokens) so problems can be found later without storing private text. | M8 |
+| **Graceful degradation (fallback)** | When a part fails or runs out of quota, return something useful (here: the top sections without a written answer) instead of an error. | M9 |
+| **Rate limit / daily cap** | Limits on requests per client per minute and on LLM calls per day, to protect a free tier from abuse. | M9 |
+| **Cold start** | The first request after a scaled-to-zero service wakes up: it waits for the container to start and the models to load. | M9 |

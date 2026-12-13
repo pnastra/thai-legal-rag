@@ -78,6 +78,20 @@ def answer_question(question: str, sections: list[tuple[str, str]], llm: LLM, ve
                   tokens_in=reply.tokens_in, tokens_out=reply.tokens_out, **p)
 
 
+def drop_model_files() -> None:
+    """On Cloud Run the disk lives in memory: once a model is loaded, delete its downloaded files so the
+    instance does not hold each model twice. Only when DELETE_MODEL_FILES=1 (set in the Docker image)."""
+    import os
+
+    if os.environ.get("DELETE_MODEL_FILES") != "1":
+        return
+    import shutil
+
+    from huggingface_hub.constants import HF_HUB_CACHE
+
+    shutil.rmtree(HF_HUB_CACHE, ignore_errors=True)
+
+
 class Retriever:
     """The chosen pipeline: dense BGE-M3 top 100 -> cross-encoder reorders the top 20 -> top k."""
 
@@ -91,8 +105,10 @@ class Retriever:
         chunks, vectors = load_index("section")
         self.texts = dict(zip(chunks["section_id"], chunks["text"]))
         model = load_model()
+        drop_model_files()
         self.dense = Dense(chunks, vectors, partial(model.encode, normalize_embeddings=True))
         ce = load_reranker()
+        drop_model_files()
         self.reranker = Reranker(ce.predict, self.texts)
 
     def search(self, question: str, k: int = K) -> list[tuple[str, str]]:

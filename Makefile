@@ -1,4 +1,4 @@
-.PHONY: data splits index eval-retrieval eval-rerank ask eval-e2e-dev serve lint test check
+.PHONY: data splits index eval-retrieval eval-rerank ask eval-e2e-dev serve docker-build docker-run lint test check
 
 data:
 	uv run python -m thairag.data
@@ -28,6 +28,15 @@ eval-e2e-dev: data/index/section/embeddings.npy
 
 serve: data/index/section/embeddings.npy
 	LLM=$(LLM) uv run uvicorn api.main:create_app --factory --port 8000
+
+IMAGE ?= thai-legal-rag:local
+docker-build: data/index/section/embeddings.npy
+	docker build --platform linux/amd64 -t $(IMAGE) .
+
+# local test with Cloud Run-like limits: 8 GiB memory, model files in RAM (tmpfs), key read from .env
+docker-run:
+	docker run --rm -p 8080:8080 --memory 8g --tmpfs /tmp:rw,size=6g,uid=1000 \
+		-e GEMINI_API_KEY=$$(grep '^GEMINI_API_KEY=' .env | cut -d= -f2-) $(IMAGE)
 
 lint:
 	uv run ruff check .
