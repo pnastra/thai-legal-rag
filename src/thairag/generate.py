@@ -28,6 +28,8 @@ class Answer:
     prompt_version: str = ""
     seconds: float = 0.0
     raw: str = ""
+    tokens_in: int | None = None
+    tokens_out: int | None = None
 
 
 def parse(raw: str, retrieved_ids: list[str]) -> dict:
@@ -72,7 +74,8 @@ def answer_question(question: str, sections: list[tuple[str, str]], llm: LLM, ve
     reply = llm.complete(render(version, question, [t for _, t in sections]))
     p = parse(reply.text, ids)
     return Answer(question=question, retrieved_ids=ids, model=reply.model, prompt_version=version,
-                  seconds=reply.seconds, raw=reply.text, **p)
+                  seconds=reply.seconds, raw=reply.text,
+                  tokens_in=reply.tokens_in, tokens_out=reply.tokens_out, **p)
 
 
 class Retriever:

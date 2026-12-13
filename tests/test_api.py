@@ -23,6 +23,17 @@ class BrokenLLM:
         raise TimeoutError
 
 
+@pytest.fixture(autouse=True)
+def trace_file(tmp_path, monkeypatch):
+    path = tmp_path / "traces.jsonl"
+    monkeypatch.setenv("TRACE_PATH", str(path))  # never write to the real logs/ in tests
+    return path
+
+
+def read_traces(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
 def client(*replies, llm=None):
     return TestClient(create_app(FakeRetriever(), llm or FakeLLM(list(replies))))
 
@@ -66,3 +77,24 @@ def test_invalid_input_is_422(payload):
 def test_llm_failure_is_503():
     r = client(llm=BrokenLLM()).post("/ask", json={"question": "q"})
     assert r.status_code == 503 and "TimeoutError" in r.json()["detail"]
+
+
+def test_each_request_is_traced_without_the_question_text(trace_file):
+    c = client(reply(), reply(answer=NOT_FOUND, citations=[], found=False))
+    c.post("/ask", json={"question": "คำถามส่วนตัว"})
+    c.post("/ask", json={"question": "คำถามส่วนตัว"})
+    c.post("/ask", json={"question": ""})  # 422: rejected before the pipeline, not traced
+    raw = trace_file.read_text(encoding="utf-8")
+    assert "คำถามส่วนตัว" not in raw
+    first, second = read_traces(trace_file)
+    assert first["question_hash"] == second["question_hash"] and first["question_chars"] == 12
+    assert first["retrieved_ids"] == ["law-1", "law-2", "law-3"] and first["cited_ids"] == ["law-2"]
+    assert first["status"] == 200 and first["found"] and first["prompt_version"] == "v6" and first["model"] == "fake"
+    assert {"ts", "latency_s", "llm_s", "tokens_in", "tokens_out"} <= first.keys()
+    assert not second["found"] and second["cited_ids"] == []
+
+
+def test_llm_failure_is_traced(trace_file):
+    client(llm=BrokenLLM()).post("/ask", json={"question": "q"})
+    (rec,) = read_traces(trace_file)
+    assert rec["status"] == 503 and rec["error"] == "TimeoutError" and rec["retrieved_ids"]
