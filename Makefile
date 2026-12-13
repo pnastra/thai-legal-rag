@@ -1,4 +1,4 @@
-.PHONY: data splits index eval-retrieval eval-rerank ask eval-e2e-dev lint test check
+.PHONY: data splits index eval-retrieval eval-rerank ask eval-e2e-dev serve lint test check
 
 data:
 	uv run python -m thairag.data
@@ -25,6 +25,9 @@ ask: data/index/section/embeddings.npy
 
 eval-e2e-dev: data/index/section/embeddings.npy
 	uv run python -m thairag.eval_e2e run --split dev --setups none best --llm typhoon
+
+serve: data/index/section/embeddings.npy
+	LLM=$(LLM) uv run uvicorn api.main:create_app --factory --port 8000
 
 lint:
 	uv run ruff check .
