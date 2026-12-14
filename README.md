@@ -1,5 +1,7 @@
 # thai-legal-rag
 
+[![CI](https://github.com/pnastra/thai-legal-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/pnastra/thai-legal-rag/actions/workflows/ci.yml)
+
 Retrieval-augmented generation (RAG) for Thai financial and commercial law, with answers that cite the exact law sections, evaluated on the NitiBench / WangchanX-Legal-ThaiCCL-RAG benchmark.
 
 🚧 Work in progress (started Oct 2026).

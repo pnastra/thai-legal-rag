@@ -107,7 +107,7 @@ def create_app(retriever=None, llm=None, trace_file: Path | None = None, daily_c
     description = "Answers Thai financial/commercial law questions with citations. " + DISCLAIMER
     if "gemini" in llm_name:
         description += " " + GEMINI_NOTE
-    app = FastAPI(title="Thai legal RAG", version="0.1.0", lifespan=lifespan, description=description)
+    app = FastAPI(title="Thai legal RAG", version="0.1.1", lifespan=lifespan, description=description)
     app.state.retriever, app.state.llm = retriever, llm
 
     @app.get("/health")
