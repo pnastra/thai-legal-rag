@@ -47,14 +47,15 @@ def load_index(name: str, out: Path = INDEX) -> tuple[pd.DataFrame, np.ndarray]:
     return chunks, np.load(out / name / "embeddings.npy")
 
 
-def build() -> None:
+def build(names: list[str] | None = None) -> None:
+    """Build the index variants in `names` (default: all). CI builds only "section", the one the API serves."""
     model = load_model()
 
     def count(text: str) -> int:
         return len(model.tokenizer(text)["input_ids"])
 
     corpus = load_corpus()
-    variants = {name: make_chunks(corpus, n, count) for name, n in VARIANTS.items()}
+    variants = {name: make_chunks(corpus, VARIANTS[name], count) for name in (names or VARIANTS)}
     texts = [t for c in variants.values() for t in c["text"]]
 
     start = time.perf_counter()
@@ -74,4 +75,8 @@ def build() -> None:
 
 
 if __name__ == "__main__":
-    build()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", nargs="+", choices=list(VARIANTS), help="build only these variants")
+    build(parser.parse_args().only)

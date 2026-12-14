@@ -1,0 +1,32 @@
+# CI: lint + tests on every push and pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read            # read-only token: CI only needs to check out the code
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest moves to Ubuntu 26 from 19 Oct 2026
+    steps:
+      - uses: actions/checkout@v7
+
+      # uv, pinned to the version used locally; the cache makes later runs much faster
+      # setup-uv publishes no moving major tag (no "v10"), so pin the exact release
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          version: "0.10.7"
+          enable-cache: true
+
+      # exact versions from uv.lock (torch comes from the CPU-only index on Linux)
+      - run: uv sync --frozen
+
+      - name: Lint
+        run: uv run ruff check .
+
+      # tests use small fixtures and a fake LLM: no dataset, model download or API call
+      - name: Tests
+        run: uv run pytest -q

@@ -1,0 +1,75 @@
+# CD: after CI succeeds on main, fetch the search index from a private bucket, build the image,
+# push it to Artifact Registry and deploy to Cloud Run. Authenticates with Workload Identity
+# Federation: no service-account key exists.
+#
+# The index (vectors + NitiBench law text, which we don't redistribute) is never in git. It is the exact
+# index all results were measured on, built on the Mac and uploaded once with `make upload-index`.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]         # wait for the CI workflow...
+    types: [completed]
+    branches: [main]        # ...on main only
+
+permissions:
+  contents: read
+  id-token: write           # lets the job request a GitHub OIDC token, exchanged for Google credentials
+
+concurrency:
+  group: deploy-cloud-run   # never two deploys at once; a newer push waits for the running one
+  cancel-in-progress: false
+
+env:
+  REGION: asia-southeast1
+  SERVICE: thai-legal-rag
+  IMAGE: asia-southeast1-docker.pkg.dev/fruit-ripeness-hsi/thai-legal-rag/api:${{ github.event.workflow_run.head_sha }}
+  INDEX_URI: gs://fruit-ripeness-hsi-thai-rag-index/section
+
+jobs:
+  deploy:
+    # only when CI passed for a push (not for a pull request)
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}   # exactly the commit CI tested
+
+      # GitHub OIDC token -> Workload Identity Federation -> short-lived token for the deploy account
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Download the index (private bucket)
+        run: |
+          mkdir -p data/index
+          gcloud storage cp -r "$INDEX_URI" data/index/
+          ls -l data/index/section
+
+      - name: Build and push the image (tagged with the commit SHA)
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build --platform linux/amd64 --provenance=false -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      # Settings repeated here so the cost limits are visible in code; public access (IAM) and the
+      # startup probe are left as they are on the service.
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" \
+            --service-account "${{ vars.RUN_SA }}" \
+            --set-secrets GEMINI_API_KEY=gemini-api-key:1 \
+            --memory 8Gi --cpu 2 --concurrency 1 --timeout 300 \
+            --min-instances 0 --max-instances 1 --quiet
+
+      # no /ask call: it would use one of the 20 free Gemini requests a day
+      - name: Smoke test the new revision
+        run: |
+          URL=$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')
+          curl -fsS "$URL/health"
+          curl -fsS -o /dev/null "$URL/openapi.json"

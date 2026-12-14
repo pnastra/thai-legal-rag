@@ -52,3 +52,11 @@ def test_paired_difference_of_identical_retrievers_is_zero():
     assert paired(r, r)["hit@5"] == (0.0, 0.0, 0.0)
     lo, hi = bootstrap(np.array([1.0, 0.0, 1.0, 1.0]))
     assert 0 <= lo <= 0.75 <= hi <= 1
+
+
+def test_quality_gate_compares_hit_at_5_with_the_minimum():
+    from thairag.eval_retrieval import passes_gate
+
+    ranks = np.array([1, 3, 6, 11])  # hit@5 = 0.5
+    assert passes_gate(ranks, 0.5)
+    assert not passes_gate(ranks, 0.51)

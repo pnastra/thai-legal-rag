@@ -59,6 +59,27 @@ def load_dev() -> pd.DataFrame:
     return dev
 
 
+def passes_gate(ranks: np.ndarray, min_hit5: float) -> bool:
+    return metrics(ranks)["hit@5"] >= min_hit5
+
+
+def gate(min_hit5: float) -> None:
+    """CD quality gate: dense retrieval with the freshly built `section` index must reach min_hit5 on dev."""
+    from thairag.index import load_index, load_model
+    from thairag.retrieve import Dense
+
+    dev = load_dev()
+    model = load_model()
+    chunks, vectors = load_index("section")
+    dense = Dense(chunks, vectors, lambda t: model.encode(t, normalize_embeddings=True, batch_size=32))
+    ranks = np.array([rank_of(c, r) for c, r in zip(dev["section_id"], dense.search_many(dev["question"].tolist()))])
+    m = metrics(ranks)
+    print(f"dense dev ({len(dev)} questions): " + ", ".join(f"{k} {v:.3f}" for k, v in m.items()))
+    if not passes_gate(ranks, min_hit5):
+        raise SystemExit(f"quality gate failed: hit@5 {m['hit@5']:.3f} < {min_hit5}")
+    print(f"quality gate passed: hit@5 {m['hit@5']:.3f} >= {min_hit5}")
+
+
 def run() -> None:
     import mlflow
 
@@ -155,4 +176,9 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gate", type=float, metavar="MIN_HIT5", help="only check dense dev hit@5 (for CD)")
+    args = parser.parse_args()
+    gate(args.gate) if args.gate is not None else run()
