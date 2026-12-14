@@ -1,4 +1,6 @@
-"""Evaluate dense retrieval + cross-encoder reranking (top 20 and top 50) on the dev split.
+"""Evaluate dense retrieval + cross-encoder reranking (top 10, 20 and 50) on the dev split.
+
+Top 10 was added in M9 (14 Dec) for the Cloud Run demo, where reranking is slow on CPU; it reuses the cached scores.
 
 The cross-encoder scores each question's dense top 50 once; N=20 reorders only the first 20 of
 those scores (each pair's score does not depend on the others, so this equals a separate N=20 run).
@@ -24,7 +26,7 @@ from thairag.eval_retrieval import (
     rank_of,
 )
 
-NS = (20, 50)
+NS = (10, 20, 50)
 CACHE = Path("data/cache/rerank_dev_top50.json")
 BATCH = 32
 
@@ -89,6 +91,9 @@ def run() -> None:
             reorder(cache[q]["ids"], np.array(cache[q]["scores"]), n) + d[max(NS):]
             for q, d in zip(dev["question_id"], dense_rankings)
         ]
+        if n == 10:  # timings were only recorded for the first 20 and the next 30 candidates
+            ms[f"rerank_n{n}"] = ms[f"rerank_n{n}_p90"] = float("nan")
+            continue
         extra = [c["ms_first20"] + (c["ms_next30"] if n == 50 else 0) for c in (cache[q] for q in dev["question_id"])]
         ms[f"rerank_n{n}"] = dense_ms + float(np.mean(extra))
         ms[f"rerank_n{n}_p90"] = dense_ms + float(np.percentile(extra, 90))
@@ -133,7 +138,8 @@ def run() -> None:
         {(n, g): {"n": int(mask.sum()), **metrics(r[mask])} for n, r in ranks.items() for g, mask in groups_of.items()}
     ).T
     groups.to_csv(REPORTS / "dev_rerank_groups.csv", float_format="%.4f")
-    pairs = [("rerank_n20", "dense_section"), ("rerank_n50", "dense_section"), ("rerank_n50", "rerank_n20")]
+    pairs = [("rerank_n20", "dense_section"), ("rerank_n50", "dense_section"), ("rerank_n50", "rerank_n20"),
+             ("rerank_n10", "dense_section"), ("rerank_n10", "rerank_n20")]
     comp = pd.DataFrame(
         [{"a": a, "b": b, "metric": k, "diff": d, "lo": lo, "hi": hi}
          for a, b in pairs for k, (d, lo, hi) in paired(ranks[a], ranks[b]).items()]

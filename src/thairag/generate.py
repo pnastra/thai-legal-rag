@@ -95,7 +95,8 @@ def drop_model_files() -> None:
 class Retriever:
     """The chosen pipeline: dense BGE-M3 top 100 -> cross-encoder reorders the top 20 -> top k.
 
-    rerank=False serves dense only: the live demo on Cloud Run CPU, where reranking took 28-124 s (§12 rule).
+    rerank=False loads no reranker (dense only). With it loaded, search() can still skip it per question:
+    the Cloud Run demo reranks only on request, since it takes 28-124 s on 2 vCPU (§12).
     """
 
     def __init__(self, rerank: bool = True):
@@ -115,11 +116,11 @@ class Retriever:
             ce = load_reranker()
             drop_model_files()
             self.reranker = Reranker(ce.predict, self.texts)
-        self.pipeline = f"dense+rerank{RERANK_N}" if rerank else "dense"
+        self.pipeline = f"dense+rerank{RERANK_N}" if rerank else "dense"  # what this retriever can do
 
-    def search(self, question: str, k: int = K) -> list[tuple[str, str]]:
+    def search(self, question: str, k: int = K, rerank: bool = True) -> list[tuple[str, str]]:
         candidates = self.dense.search_many([question])[0]
-        ranked = self.reranker.rerank(question, candidates, RERANK_N) if self.reranker else candidates
+        ranked = self.reranker.rerank(question, candidates, RERANK_N) if rerank and self.reranker else candidates
         return [(s, self.texts[s]) for s in ranked[:k]]
 
 

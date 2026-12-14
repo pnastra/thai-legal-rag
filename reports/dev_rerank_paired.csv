@@ -5,3 +5,7 @@ rerank_n50,dense_section,hit@5,0.0440,0.0200,0.0680
 rerank_n50,dense_section,mrr@10,0.0768,0.0515,0.1030
 rerank_n50,rerank_n20,hit@5,0.0060,-0.0060,0.0200
 rerank_n50,rerank_n20,mrr@10,0.0025,-0.0046,0.0111
+rerank_n10,dense_section,hit@5,0.0140,-0.0040,0.0340
+rerank_n10,dense_section,mrr@10,0.0578,0.0351,0.0801
+rerank_n10,rerank_n20,hit@5,-0.0240,-0.0420,-0.0080
+rerank_n10,rerank_n20,mrr@10,-0.0165,-0.0300,-0.0040

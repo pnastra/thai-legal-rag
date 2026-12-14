@@ -3,7 +3,7 @@
 Run: make serve (loads BGE-M3, the reranker and the LLM once at startup), then open http://127.0.0.1:8000/docs
 
 Settings (environment variables): LLM (typhoon | gemini), DAILY_LLM_CAP (LLM calls per day, 0 = no cap),
-RATE_LIMIT_PER_MIN (requests per client per minute, 0 = off), RERANK (0 = dense only), TRACE_PATH.
+RATE_LIMIT_PER_MIN (requests per client per minute, 0 = off), RERANK (0 = do not load the reranker), TRACE_PATH.
 """
 
 import os
@@ -32,6 +32,8 @@ GEMINI_NOTE = ("Questions are sent to Google Gemini on its free tier, where Goog
 
 class AskRequest(BaseModel):
     question: str = Field(max_length=MAX_QUESTION_CHARS, examples=["ผู้เยาว์ทำพินัยกรรมได้เมื่ออายุเท่าใด"])
+    rerank: bool = Field(False, description="Reorder the top 20 with the cross-encoder, as in the evaluation "
+                         "(dev hit@5 0.844 vs 0.806). Slow on this CPU-only server: about 30-130 s instead of ~5 s.")
 
     @field_validator("question")
     @classmethod
@@ -54,6 +56,7 @@ class AskResponse(BaseModel):
     found: bool
     mode: Literal["answer", "retrieval_only"]  # retrieval_only: no LLM answer, citations = top retrieved sections
     fallback_reason: Literal["daily_cap", "llm_error"] | None = None
+    retrieval: str  # "dense" or "dense+rerank20"
     citations: list[Citation]
     model: str
     prompt_version: str
@@ -122,18 +125,22 @@ def create_app(retriever=None, llm=None, trace_file: Path | None = None, daily_c
                                 headers={"Retry-After": str(int(wait) + 1)})
         t = time.perf_counter()
         state = request.app.state
-        sections = state.retriever.search(req.question)
+        can_rerank = "rerank" in (getattr(state.retriever, "pipeline", "") or "")
+        if req.rerank and not can_rerank:
+            raise HTTPException(status_code=400, detail="This server runs without the reranker; send rerank=false.")
+        sections = state.retriever.search(req.question, rerank=req.rerank)
+        used = state.retriever.pipeline if req.rerank else "dense"
         ids, texts = [s for s, _ in sections], dict(sections)
         model = getattr(state.llm, "name", "")
-        trace = {"retrieved_ids": ids, "prompt_version": DEFAULT_PROMPT, "model": model,
-                 "retrieval": getattr(state.retriever, "pipeline", None)}
+        trace = {"retrieved_ids": ids, "prompt_version": DEFAULT_PROMPT, "model": model, "retrieval": used}
 
         def retrieval_only(reason: str, error: str | None = None) -> AskResponse:
             latency = round(time.perf_counter() - t, 3)
             log_trace(trace_file, req.question, status=200, mode="retrieval_only", fallback_reason=reason,
                       error=error, cited_ids=[], found=False, latency_s=latency, **trace)
             return AskResponse(question=req.question, answer=RETRIEVAL_ONLY, found=False, mode="retrieval_only",
-                               fallback_reason=reason, citations=[make_citation(s, texts[s]) for s in ids],
+                               fallback_reason=reason, retrieval=used,
+                               citations=[make_citation(s, texts[s]) for s in ids],
                                model=model, prompt_version=DEFAULT_PROMPT, latency_s=latency)
 
         if not daily_cap.take():
@@ -153,6 +160,7 @@ def create_app(retriever=None, llm=None, trace_file: Path | None = None, daily_c
             answer=ans.answer if found else NOT_FOUND,
             found=found,
             mode="answer",
+            retrieval=used,
             citations=[make_citation(s, texts[s]) for s in ans.cited_ids] if found else [],
             model=ans.model,
             prompt_version=ans.prompt_version,

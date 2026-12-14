@@ -19,9 +19,11 @@ SECTIONS = [("law-1", "กฎหมาย ก มาตรา 1\nข้อคว
 
 
 class FakeRetriever:
-    pipeline = "fake"
+    def __init__(self, pipeline="dense+rerank20"):
+        self.pipeline, self.calls = pipeline, []
 
-    def search(self, question, k=3):
+    def search(self, question, k=3, rerank=True):
+        self.calls.append(rerank)
         return SECTIONS[:k]
 
 
@@ -54,7 +56,7 @@ def reply(**kw):
 
 def test_health():
     r = client().get("/health")
-    assert r.status_code == 200 and r.json() == {"status": "ok", "model": "fake", "retrieval": "fake", "llm_calls_left_today": None}
+    assert r.status_code == 200 and r.json() == {"status": "ok", "model": "fake", "retrieval": "dense+rerank20", "llm_calls_left_today": None}
 
 
 def test_normal_answer_has_checked_citation_and_disclaimer():
@@ -163,3 +165,16 @@ def test_citation_label_stops_at_the_section_number(text, label, snippet):
     from api.main import make_citation
     c = make_citation("id", text)
     assert (c.label, c.snippet) == (label, snippet)
+
+
+def test_rerank_is_off_by_default_and_opt_in():
+    retriever = FakeRetriever()
+    c = TestClient(create_app(retriever, FakeLLM([reply(), reply()])))
+    assert c.post("/ask", json={"question": "q"}).json()["retrieval"] == "dense"
+    assert c.post("/ask", json={"question": "q", "rerank": True}).json()["retrieval"] == "dense+rerank20"
+    assert retriever.calls == [False, True]
+
+
+def test_rerank_request_without_a_loaded_reranker_is_400():
+    c = TestClient(create_app(FakeRetriever("dense"), FakeLLM([reply()])))
+    assert c.post("/ask", json={"question": "q", "rerank": True}).status_code == 400
