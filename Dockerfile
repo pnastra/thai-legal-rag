@@ -1,6 +1,8 @@
 # Thai legal RAG API for Cloud Run (CPU). Build on Apple silicon with: make docker-build
 # Models are NOT in the image: BGE-M3 and the reranker are downloaded from Hugging Face at startup
 # (pinned revisions), one at a time, and their files deleted once loaded (Cloud Run's disk is in memory).
+# RERANK=0: dense only. On Cloud Run's 2 vCPU the reranker took 28-124 s per question, over the 20 s rule
+# fixed before measuring (PLAN.md §12). Set RERANK=1 to serve the full evaluated pipeline.
 FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.10.7 /uv /usr/local/bin/uv
@@ -25,6 +27,7 @@ ENV PATH=/app/.venv/bin:$PATH \
     HF_HOME=/tmp/hf \
     DELETE_MODEL_FILES=1 \
     LLM=gemini \
+    RERANK=0 \
     DAILY_LLM_CAP=15 \
     RATE_LIMIT_PER_MIN=5 \
     TRACE_PATH=/dev/stdout \

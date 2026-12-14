@@ -19,6 +19,8 @@ SECTIONS = [("law-1", "กฎหมาย ก มาตรา 1\nข้อคว
 
 
 class FakeRetriever:
+    pipeline = "fake"
+
     def search(self, question, k=3):
         return SECTIONS[:k]
 
@@ -52,7 +54,7 @@ def reply(**kw):
 
 def test_health():
     r = client().get("/health")
-    assert r.status_code == 200 and r.json() == {"status": "ok", "model": "fake", "llm_calls_left_today": None}
+    assert r.status_code == 200 and r.json() == {"status": "ok", "model": "fake", "retrieval": "fake", "llm_calls_left_today": None}
 
 
 def test_normal_answer_has_checked_citation_and_disclaimer():

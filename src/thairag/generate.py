@@ -93,9 +93,12 @@ def drop_model_files() -> None:
 
 
 class Retriever:
-    """The chosen pipeline: dense BGE-M3 top 100 -> cross-encoder reorders the top 20 -> top k."""
+    """The chosen pipeline: dense BGE-M3 top 100 -> cross-encoder reorders the top 20 -> top k.
 
-    def __init__(self):
+    rerank=False serves dense only: the live demo on Cloud Run CPU, where reranking took 28-124 s (§12 rule).
+    """
+
+    def __init__(self, rerank: bool = True):
         from functools import partial
 
         from thairag.index import load_index, load_model
@@ -107,13 +110,16 @@ class Retriever:
         model = load_model()
         drop_model_files()
         self.dense = Dense(chunks, vectors, partial(model.encode, normalize_embeddings=True))
-        ce = load_reranker()
-        drop_model_files()
-        self.reranker = Reranker(ce.predict, self.texts)
+        self.reranker = None
+        if rerank:
+            ce = load_reranker()
+            drop_model_files()
+            self.reranker = Reranker(ce.predict, self.texts)
+        self.pipeline = f"dense+rerank{RERANK_N}" if rerank else "dense"
 
     def search(self, question: str, k: int = K) -> list[tuple[str, str]]:
         candidates = self.dense.search_many([question])[0]
-        ranked = self.reranker.rerank(question, candidates, RERANK_N)
+        ranked = self.reranker.rerank(question, candidates, RERANK_N) if self.reranker else candidates
         return [(s, self.texts[s]) for s in ranked[:k]]
 
 

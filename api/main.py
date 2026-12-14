@@ -3,7 +3,7 @@
 Run: make serve (loads BGE-M3, the reranker and the LLM once at startup), then open http://127.0.0.1:8000/docs
 
 Settings (environment variables): LLM (typhoon | gemini), DAILY_LLM_CAP (LLM calls per day, 0 = no cap),
-RATE_LIMIT_PER_MIN (requests per client per minute, 0 = off), TRACE_PATH.
+RATE_LIMIT_PER_MIN (requests per client per minute, 0 = off), RERANK (0 = dense only), TRACE_PATH.
 """
 
 import os
@@ -94,7 +94,7 @@ def create_app(retriever=None, llm=None, trace_file: Path | None = None, daily_c
         if app.state.retriever is None:
             from thairag.generate import Retriever
 
-            app.state.retriever = Retriever()
+            app.state.retriever = Retriever(rerank=os.environ.get("RERANK", "1") != "0")
         if app.state.llm is None:
             from thairag.llm import get_llm
 
@@ -110,6 +110,7 @@ def create_app(retriever=None, llm=None, trace_file: Path | None = None, daily_c
     @app.get("/health")
     def health(request: Request) -> dict:
         return {"status": "ok", "model": getattr(request.app.state.llm, "name", None),
+                "retrieval": getattr(request.app.state.retriever, "pipeline", None),
                 "llm_calls_left_today": daily_cap.remaining()}
 
     @app.post("/ask")
@@ -124,7 +125,8 @@ def create_app(retriever=None, llm=None, trace_file: Path | None = None, daily_c
         sections = state.retriever.search(req.question)
         ids, texts = [s for s, _ in sections], dict(sections)
         model = getattr(state.llm, "name", "")
-        trace = {"retrieved_ids": ids, "prompt_version": DEFAULT_PROMPT, "model": model}
+        trace = {"retrieved_ids": ids, "prompt_version": DEFAULT_PROMPT, "model": model,
+                 "retrieval": getattr(state.retriever, "pipeline", None)}
 
         def retrieval_only(reason: str, error: str | None = None) -> AskResponse:
             latency = round(time.perf_counter() - t, 3)
